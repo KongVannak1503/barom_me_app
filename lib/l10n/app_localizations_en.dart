@@ -470,4 +470,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get outsideWorkHint =>
       'While approved, you can clock in and out outside your branch location.';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get changePasswordSubtitle => 'Update the password you use to sign in';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmNewPassword => 'Confirm new password';
+
+  @override
+  String get passwordRulesHint =>
+      'At least 8 characters, different from your current password.';
+
+  @override
+  String get fillAllPasswordFields => 'Please fill in all three fields.';
+
+  @override
+  String get passwordTooShort =>
+      'The new password must be at least 8 characters.';
+
+  @override
+  String get passwordsDoNotMatch => 'The new passwords do not match.';
+
+  @override
+  String get passwordMustBeDifferent =>
+      'The new password must be different from the current one.';
+
+  @override
+  String get currentPasswordIncorrect => 'Your current password is incorrect.';
+
+  @override
+  String get passwordChanged =>
+      'Password changed. Other devices have been signed out.';
+
+  @override
+  String get tooManyAttemptsTryLater =>
+      'Too many attempts. Please wait a minute and try again.';
+
+  @override
+  String get checkConnectionTryAgain =>
+      'Could not reach the server. Check your connection and try again.';
+
+  @override
+  String get showPasswords => 'Show passwords';
 }

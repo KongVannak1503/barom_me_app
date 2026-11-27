@@ -475,4 +475,56 @@ class AppLocalizationsKm extends AppLocalizations {
   @override
   String get outsideWorkHint =>
       'នៅពេលបានអនុម័ត អ្នកអាចចុះវត្តមានចូល និងចេញនៅក្រៅទីតាំងសាខាបាន។';
+
+  @override
+  String get changePassword => 'ប្ដូរពាក្យសម្ងាត់';
+
+  @override
+  String get changePasswordSubtitle =>
+      'ប្ដូរពាក្យសម្ងាត់ដែលអ្នកប្រើសម្រាប់ចូលគណនី';
+
+  @override
+  String get currentPassword => 'ពាក្យសម្ងាត់បច្ចុប្បន្ន';
+
+  @override
+  String get newPassword => 'ពាក្យសម្ងាត់ថ្មី';
+
+  @override
+  String get confirmNewPassword => 'បញ្ជាក់ពាក្យសម្ងាត់ថ្មី';
+
+  @override
+  String get passwordRulesHint =>
+      'យ៉ាងតិច ៨ តួអក្សរ និងខុសពីពាក្យសម្ងាត់បច្ចុប្បន្ន។';
+
+  @override
+  String get fillAllPasswordFields => 'សូមបំពេញទាំងបីប្រអប់។';
+
+  @override
+  String get passwordTooShort => 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៨ តួអក្សរ។';
+
+  @override
+  String get passwordsDoNotMatch => 'ពាក្យសម្ងាត់ថ្មីទាំងពីរមិនដូចគ្នាទេ។';
+
+  @override
+  String get passwordMustBeDifferent =>
+      'ពាក្យសម្ងាត់ថ្មីត្រូវខុសពីពាក្យសម្ងាត់បច្ចុប្បន្ន។';
+
+  @override
+  String get currentPasswordIncorrect =>
+      'ពាក្យសម្ងាត់បច្ចុប្បន្នមិនត្រឹមត្រូវទេ។';
+
+  @override
+  String get passwordChanged =>
+      'បានប្ដូរពាក្យសម្ងាត់។ ឧបករណ៍ផ្សេងទៀតត្រូវបានចាកចេញ។';
+
+  @override
+  String get tooManyAttemptsTryLater =>
+      'ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំមួយនាទី រួចព្យាយាមម្ដងទៀត។';
+
+  @override
+  String get checkConnectionTryAgain =>
+      'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ សូមពិនិត្យការតភ្ជាប់ រួចព្យាយាមម្ដងទៀត។';
+
+  @override
+  String get showPasswords => 'បង្ហាញពាក្យសម្ងាត់';
 }

@@ -66,6 +66,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 8),
           Card(
+            child: ListTile(
+              leading: const Icon(Icons.key_outlined, color: AppColors.primary),
+              title: Text(l10n.changePassword),
+              subtitle: Text(l10n.changePasswordSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/settings/change-password'),
+            ),
+          ),          const SizedBox(height: 8),
+          Card(
             child: Column(
               children: [
                 ListTile(

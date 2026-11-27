@@ -10,6 +10,7 @@ import '../screens/outside_work/my_outside_work_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/settings/telegram_connect_screen.dart';
 import '../screens/settings/set_pin_screen.dart';
+import '../screens/settings/change_password_screen.dart';
 import '../widgets/common/app_shell.dart';
 import '../services/api_constants.dart';
 import '../services/auth_interceptor.dart';
@@ -74,6 +75,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'app-lock',
                 builder: (_, __) => const SetPinScreen(),
+              ),
+              GoRoute(
+                path: 'change-password',
+                builder: (_, __) => const ChangePasswordScreen(),
               ),
             ],
           ),

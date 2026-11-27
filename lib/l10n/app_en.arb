@@ -147,5 +147,20 @@
   "requestOutsideWork": "Request outside work",
   "endDateOptional": "End date (optional)",
   "enterReasonForOutsideWork": "e.g. client visit, field work",
-  "outsideWorkHint": "While approved, you can clock in and out outside your branch location."
+  "outsideWorkHint": "While approved, you can clock in and out outside your branch location.",
+  "changePassword": "Change password",
+  "changePasswordSubtitle": "Update the password you use to sign in",
+  "currentPassword": "Current password",
+  "newPassword": "New password",
+  "confirmNewPassword": "Confirm new password",
+  "passwordRulesHint": "At least 8 characters, different from your current password.",
+  "fillAllPasswordFields": "Please fill in all three fields.",
+  "passwordTooShort": "The new password must be at least 8 characters.",
+  "passwordsDoNotMatch": "The new passwords do not match.",
+  "passwordMustBeDifferent": "The new password must be different from the current one.",
+  "currentPasswordIncorrect": "Your current password is incorrect.",
+  "passwordChanged": "Password changed. Other devices have been signed out.",
+  "tooManyAttemptsTryLater": "Too many attempts. Please wait a minute and try again.",
+  "checkConnectionTryAgain": "Could not reach the server. Check your connection and try again.",
+  "showPasswords": "Show passwords"
 }
