@@ -1,9 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing key: android/key.properties + android/app/barom-release.jks.
+// Both are git-ignored. Keep a backup of them: every future APK must be signed
+// with this same key, or phones refuse to install it over the old app.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val hasReleaseKey = keystoreProperties.getProperty("storeFile") != null
 
 android {
     namespace = "com.barom.barom_me_app"
@@ -31,16 +42,41 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Never fall back to the debug key: such an APK can't update the real app.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
     dependencies {
         coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    }
+}
+
+// Stop a release build early (instead of producing an unusable APK) when the
+// release key is missing. Debug builds work without it.
+tasks.configureEach {
+    if (!hasReleaseKey && name.contains("Release") &&
+        (name.startsWith("assemble") || name.startsWith("bundle") || name.startsWith("package"))
+    ) {
+        doFirst {
+            throw GradleException(
+                "Release builds need android/key.properties and android/app/barom-release.jks " +
+                    "(see android/app/build.gradle.kts)."
+            )
+        }
     }
 }
 

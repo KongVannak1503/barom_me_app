@@ -1,19 +1,21 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'safe_secure_storage.dart';
 import 'api_constants.dart';
+import 'app_update_service.dart';
 
 class AuthInterceptor extends Interceptor {
-  final FlutterSecureStorage _storage;
+  final SafeSecureStorage _storage;
 
   /// Bumped whenever the server rejects our token, so the router can
   /// re-run its redirect and send the user back to the login screen.
   static final ValueNotifier<int> sessionExpired = ValueNotifier(0);
 
-  AuthInterceptor({required FlutterSecureStorage storage}) : _storage = storage;
+  AuthInterceptor({required SafeSecureStorage storage}) : _storage = storage;
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+    options.headers.addAll(AppUpdateService.headers);
     final token = await _storage.read(key: ApiConstants.tokenKey);
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
@@ -24,6 +26,11 @@ class AuthInterceptor extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
     // A 401 from /login just means wrong credentials, not an expired session.
+    // 426: the server no longer supports this app version.
+    if (err.response?.statusCode == 426) {
+      AppUpdateService.onUpgradeRequired(err.response?.data);
+    }
+
     final isLogin = err.requestOptions.path.endsWith('/login');
     if (err.response?.statusCode == 401 && !isLogin) {
       final hadToken = await _storage.read(key: ApiConstants.tokenKey) != null;

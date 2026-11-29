@@ -162,5 +162,13 @@
   "passwordChanged": "Password changed. Other devices have been signed out.",
   "tooManyAttemptsTryLater": "Too many attempts. Please wait a minute and try again.",
   "checkConnectionTryAgain": "Could not reach the server. Check your connection and try again.",
-  "showPasswords": "Show passwords"
+  "showPasswords": "Show passwords",
+  "updateRequiredTitle": "Update required",
+  "updateRequiredBody": "This version of the app is no longer supported. Install the new version to keep using it.",
+  "updateNow": "Update now",
+  "updateAvailable": "A new version ({version}) is available.",
+  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "updateLater": "Later",
+  "updateAskHr": "Ask your HR team for the new version of the app.",
+  "updateCheckAgain": "Check again"
 }

@@ -1,10 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'app.dart';
+import 'bootstrap.dart';
 import 'services/api_constants.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  ApiConstants.setFlavor(ApiFlavor.production);
-  runApp(const ProviderScope(child: BaromMeApp()));
-}
+Future<void> main() => bootstrap(ApiFlavor.production);

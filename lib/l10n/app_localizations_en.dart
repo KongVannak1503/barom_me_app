@@ -521,4 +521,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showPasswords => 'Show passwords';
+
+  @override
+  String get updateRequiredTitle => 'Update required';
+
+  @override
+  String get updateRequiredBody =>
+      'This version of the app is no longer supported. Install the new version to keep using it.';
+
+  @override
+  String get updateNow => 'Update now';
+
+  @override
+  String updateAvailable(String version) {
+    return 'A new version ($version) is available.';
+  }
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateAskHr => 'Ask your HR team for the new version of the app.';
+
+  @override
+  String get updateCheckAgain => 'Check again';
 }

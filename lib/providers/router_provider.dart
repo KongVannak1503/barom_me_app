@@ -1,6 +1,5 @@
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../constants/route_names.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/attendance/my_attendance_screen.dart';
@@ -14,8 +13,9 @@ import '../screens/settings/change_password_screen.dart';
 import '../widgets/common/app_shell.dart';
 import '../services/api_constants.dart';
 import '../services/auth_interceptor.dart';
+import '../services/safe_secure_storage.dart';
 
-final _storage = FlutterSecureStorage();
+final _storage = SafeSecureStorage.instance;
 
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(

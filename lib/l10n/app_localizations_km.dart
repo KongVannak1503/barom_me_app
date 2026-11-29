@@ -527,4 +527,28 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get showPasswords => 'បង្ហាញពាក្យសម្ងាត់';
+
+  @override
+  String get updateRequiredTitle => 'ត្រូវធ្វើបច្ចុប្បន្នភាព';
+
+  @override
+  String get updateRequiredBody =>
+      'កំណែកម្មវិធីនេះលែងគាំទ្រហើយ។ សូមដំឡើងកំណែថ្មី ដើម្បីបន្តប្រើប្រាស់។';
+
+  @override
+  String get updateNow => 'ធ្វើបច្ចុប្បន្នភាពឥឡូវ';
+
+  @override
+  String updateAvailable(String version) {
+    return 'មានកំណែថ្មី ($version)។';
+  }
+
+  @override
+  String get updateLater => 'ពេលក្រោយ';
+
+  @override
+  String get updateAskHr => 'សូមសួរក្រុម HR ដើម្បីទទួលបានកំណែថ្មីនៃកម្មវិធី។';
+
+  @override
+  String get updateCheckAgain => 'ពិនិត្យម្ដងទៀត';
 }

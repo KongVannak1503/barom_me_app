@@ -1075,6 +1075,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show passwords'**
   String get showPasswords;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app is no longer supported. Install the new version to keep using it.'**
+  String get updateRequiredBody;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updateNow;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version ({version}) is available.'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLater;
+
+  /// No description provided for @updateAskHr.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your HR team for the new version of the app.'**
+  String get updateAskHr;
+
+  /// No description provided for @updateCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get updateCheckAgain;
 }
 
 class _AppLocalizationsDelegate

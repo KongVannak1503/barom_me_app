@@ -9,6 +9,8 @@ class ApiConstants {
 
   static void setFlavor(ApiFlavor flavor) => _flavor = flavor;
 
+  static ApiFlavor get flavor => _flavor;
+
   // Overridable at build time: flutter run --dart-define=API_HOST=192.168.1.10
   // so a physical phone can reach the dev backend on your LAN.
   static const String _overrideHost = String.fromEnvironment('API_HOST');

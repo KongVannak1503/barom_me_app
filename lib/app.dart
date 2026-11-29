@@ -9,8 +9,12 @@ import 'providers/session_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/translations_provider.dart';
 import 'screens/lock/app_lock_screen.dart';
+import 'screens/update/app_update_overlay.dart';
+import 'services/app_update_service.dart';
 import 'services/auth_interceptor.dart';
+import 'services/barom_api.dart';
 import 'themes/app_theme.dart';
+import 'widgets/common/environment_banner.dart';
 
 class BaromMeApp extends ConsumerStatefulWidget {
   const BaromMeApp({super.key});
@@ -25,6 +29,7 @@ class _BaromMeAppState extends ConsumerState<BaromMeApp> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       refreshSession(ref);
+      AppUpdateService.check(BaromApi().dio);
     });
     AuthInterceptor.sessionExpired.addListener(_onSessionExpired);
   }
@@ -62,20 +67,37 @@ class _BaromMeAppState extends ConsumerState<BaromMeApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: router,
-      builder: (context, child) {
-        if (appLock.isLoading) {
-          return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
-          );
-        }
-        final showLock = appLock.valueOrNull?.locked == true && session;
-        return Stack(
-          children: [
-            if (child != null) child,
-            if (showLock) const AppLockScreen(),
-          ],
-        );
-      },
+      builder: (context, child) =>
+          EnvironmentBanner(child: _content(child, appLock, session)),
+    );
+  }
+
+  Widget _content(
+    Widget? child,
+    AsyncValue<AppLockState> appLock,
+    bool session,
+  ) {
+    if (appLock.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final showLock = appLock.valueOrNull?.locked == true && session;
+    return Stack(
+      children: [
+        if (child != null) child,
+        if (showLock) const AppLockScreen(),
+        ValueListenableBuilder<AppUpdateInfo?>(
+          valueListenable: AppUpdateService.status,
+          builder: (_, info, __) {
+            if (info == null) return const SizedBox.shrink();
+            if (info.required) return UpdateRequiredScreen(info: info);
+            if (showLock) return const SizedBox.shrink();
+            return Align(
+              alignment: Alignment.topCenter,
+              child: UpdateAvailableBanner(info: info),
+            );
+          },
+        ),
+      ],
     );
   }
 }
