@@ -133,22 +133,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       setSession(ref, true);
       if (context.mounted) context.go('/attendance');
     } on DioException catch (e) {
-      final msg = e.response?.data is Map
-          ? ((e.response!.data as Map)['message'] ?? (e.response!.data as Map)['error'] ?? e.toString()) as String
-          : e.toString();
+      debugPrint('Login failed: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${l10n.loginFailed}: $msg')),
+          SnackBar(content: Text(loginErrorMessage(l10n, e))),
         );
       }
     } catch (e) {
+      debugPrint('Login failed: $e');
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${l10n.loginFailed}: ${e.toString()}')),
+          SnackBar(content: Text('${l10n.loginFailed}: ${l10n.somethingWentWrong}')),
         );
       }
     } finally {
       ref.read(_isLoadingProvider.notifier).state = false;
     }
   }
+}
+
+/// A message people can act on, instead of Dio's raw error text.
+String loginErrorMessage(AppLocalizations l10n, DioException e) {
+  final status = e.response?.statusCode;
+  if (e.response == null) return l10n.checkConnectionTryAgain;
+  if (status == 401 || status == 422) return l10n.wrongEmailOrPassword;
+  if (status == 429) return l10n.tooManyAttemptsTryLater;
+  return '${l10n.loginFailed}: ${l10n.somethingWentWrong}';
 }

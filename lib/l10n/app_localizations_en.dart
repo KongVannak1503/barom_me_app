@@ -545,4 +545,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateCheckAgain => 'Check again';
+
+  @override
+  String get wrongEmailOrPassword => 'Wrong email or password.';
 }

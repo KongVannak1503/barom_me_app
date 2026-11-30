@@ -170,5 +170,6 @@
   "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
   "updateLater": "Later",
   "updateAskHr": "Ask your HR team for the new version of the app.",
-  "updateCheckAgain": "Check again"
+  "updateCheckAgain": "Check again",
+  "wrongEmailOrPassword": "Wrong email or password."
 }

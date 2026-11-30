@@ -551,4 +551,7 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get updateCheckAgain => 'ពិនិត្យម្ដងទៀត';
+
+  @override
+  String get wrongEmailOrPassword => 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។';
 }

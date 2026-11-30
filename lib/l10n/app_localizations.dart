@@ -1117,6 +1117,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check again'**
   String get updateCheckAgain;
+
+  /// No description provided for @wrongEmailOrPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password.'**
+  String get wrongEmailOrPassword;
 }
 
 class _AppLocalizationsDelegate

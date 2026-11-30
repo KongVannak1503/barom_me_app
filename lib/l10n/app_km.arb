@@ -169,5 +169,6 @@
   "updateAvailable": "មានកំណែថ្មី ({version})។",
   "updateLater": "ពេលក្រោយ",
   "updateAskHr": "សូមសួរក្រុម HR ដើម្បីទទួលបានកំណែថ្មីនៃកម្មវិធី។",
-  "updateCheckAgain": "ពិនិត្យម្ដងទៀត"
+  "updateCheckAgain": "ពិនិត្យម្ដងទៀត",
+  "wrongEmailOrPassword": "អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។"
 }
