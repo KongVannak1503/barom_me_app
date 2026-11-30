@@ -264,6 +264,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todaysLocation => 'Today\'s Location';
 
   @override
+  String get showTodaysLocation => 'Show today\'s location';
+
+  @override
+  String get showTodaysLocationSubtitle => 'Map on the attendance screen';
+
+  @override
   String get history => 'History';
 
   @override

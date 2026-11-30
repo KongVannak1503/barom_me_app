@@ -81,6 +81,8 @@
   "afterOpeningTelegramInstruction": "After opening Telegram, press Start on the chat with our bot to link your account. Return here and your status will update automatically.",
   "myAttendance": "My Attendance",
   "todaysLocation": "Today's Location",
+  "showTodaysLocation": "Show today's location",
+  "showTodaysLocationSubtitle": "Map on the attendance screen",
   "history": "History",
   "allDates": "All dates",
   "clear": "Clear",

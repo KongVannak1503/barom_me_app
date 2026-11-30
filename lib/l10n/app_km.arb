@@ -81,6 +81,8 @@
   "afterOpeningTelegramInstruction": "បន្ទាប់ពីបើក Telegram សូមចុច Start នៅលើការសន្ទនាជាមួយ bot របស់យើងដើម្បីភ្ជាប់គណនីរបស់អ្នក។ ត្រឡប់មកទីនេះ ហើយស្ថានភាពរបស់អ្នកនឹងធ្វើបច្ចុប្បន្នភាពដោយស្វ័យប្រវត្តិ។",
   "myAttendance": "វត្តមានរបស់ខ្ញុំ",
   "todaysLocation": "ទីតាំងថ្ងៃនេះ",
+  "showTodaysLocation": "បង្ហាញទីតាំងថ្ងៃនេះ",
+  "showTodaysLocationSubtitle": "ផែនទីនៅលើអេក្រង់វត្តមាន",
   "history": "ប្រវត្តិ",
   "allDates": "កាលបរិច្ឆេទទាំងអស់",
   "clear": "ជម្រះ",

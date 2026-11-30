@@ -269,6 +269,12 @@ class AppLocalizationsKm extends AppLocalizations {
   String get todaysLocation => 'ទីតាំងថ្ងៃនេះ';
 
   @override
+  String get showTodaysLocation => 'បង្ហាញទីតាំងថ្ងៃនេះ';
+
+  @override
+  String get showTodaysLocationSubtitle => 'ផែនទីនៅលើអេក្រង់វត្តមាន';
+
+  @override
   String get history => 'ប្រវត្តិ';
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'providers/show_today_location_provider.dart';
 import 'services/api_constants.dart';
 import 'services/app_update_service.dart';
 import 'services/response_cache.dart';
@@ -12,8 +13,12 @@ Future<void> bootstrap(ApiFlavor flavor) async {
   ApiConstants.setFlavor(flavor);
   // Read the installed version so every request can tell the server which
   // build this is (never throws).
-  // Both read small local files only (no network), in parallel:
-  // the installed version, and the screens saved from the last visit.
-  await Future.wait([AppUpdateService.init(), ResponseCache.init()]);
+  // All read small local files only (no network), in parallel:
+  // the installed version, the screens saved from the last visit, settings.
+  await Future.wait([
+    AppUpdateService.init(),
+    ResponseCache.init(),
+    ShowTodayLocationNotifier.init(),
+  ]);
   runApp(const ProviderScope(child: BaromMeApp()));
 }

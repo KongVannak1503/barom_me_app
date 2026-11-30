@@ -584,6 +584,18 @@ abstract class AppLocalizations {
   /// **'Today\'s Location'**
   String get todaysLocation;
 
+  /// No description provided for @showTodaysLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Show today\'s location'**
+  String get showTodaysLocation;
+
+  /// No description provided for @showTodaysLocationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map on the attendance screen'**
+  String get showTodaysLocationSubtitle;
+
   /// No description provided for @history.
   ///
   /// In en, this message translates to:
