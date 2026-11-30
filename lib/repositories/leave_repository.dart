@@ -5,6 +5,7 @@ import '../models/leave_request.dart';
 import '../models/leave_type.dart';
 import '../models/paginated_response.dart';
 import '../services/barom_api.dart';
+import '../services/response_cache.dart';
 
 class LeaveRepository {
   final BaromApi _api;
@@ -16,10 +17,53 @@ class LeaveRepository {
       'page': page,
       'per_page': perPage,
     });
-    return PaginatedResponse.fromJson(
-      response.data as Map<String, dynamic>,
-      (item) => LeaveRequest.fromJson(item as Map<String, dynamic>),
-    );
+    final data = response.data as Map<String, dynamic>;
+    final result = _parseMyLeaves(data);
+    if (page == 1) ResponseCache.write(CacheKeys.myLeaves, data);
+    return result;
+  }
+
+  PaginatedResponse<LeaveRequest> _parseMyLeaves(Map<String, dynamic> data) => PaginatedResponse.fromJson(
+        data,
+        (item) => LeaveRequest.fromJson(item as Map<String, dynamic>),
+      );
+
+  List<LeaveType> _parseLeaveTypes(Map<String, dynamic> data) {
+    final items = data['data'] as List<dynamic>? ?? [];
+    return items
+        .map((e) => LeaveType.fromJson(e as Map<String, dynamic>))
+        .where((t) => t.status == 'Active')
+        .toList();
+  }
+
+  List<LeaveEntitlement> _parseEntitlements(Map<String, dynamic> data) {
+    final items = data['data'] as List<dynamic>? ?? [];
+    return items.map((e) => LeaveEntitlement.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  /// Everything the Leaves screen showed last time (null if never opened), so it
+  /// opens at once and refreshes in the background.
+  ({
+    PaginatedResponse<LeaveRequest> leaves,
+    List<LeaveType> types,
+    Map<String, dynamic> stats,
+    List<LeaveEntitlement> entitlements,
+  })? peekScreen() {
+    final leaves = ResponseCache.read(CacheKeys.myLeaves);
+    if (leaves is! Map<String, dynamic>) return null;
+    try {
+      final types = ResponseCache.read(CacheKeys.leaveTypes);
+      final stats = ResponseCache.read(CacheKeys.leaveStats);
+      final entitlements = ResponseCache.read(CacheKeys.leaveEntitlements);
+      return (
+        leaves: _parseMyLeaves(leaves),
+        types: types is Map<String, dynamic> ? _parseLeaveTypes(types) : <LeaveType>[],
+        stats: stats is Map<String, dynamic> ? stats : <String, dynamic>{},
+        entitlements: entitlements is Map<String, dynamic> ? _parseEntitlements(entitlements) : <LeaveEntitlement>[],
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<LeaveRequest> getLeaveDetail(int id) async {
@@ -73,11 +117,9 @@ class LeaveRepository {
       'per_page': 100,
     });
     final data = response.data as Map<String, dynamic>;
-    final items = data['data'] as List<dynamic>? ?? [];
-    return items
-        .map((e) => LeaveType.fromJson(e as Map<String, dynamic>))
-        .where((t) => t.status == 'Active')
-        .toList();
+    final types = _parseLeaveTypes(data);
+    ResponseCache.write(CacheKeys.leaveTypes, data);
+    return types;
   }
 
   Future<Map<String, dynamic>> getLeaveStats() async {
@@ -85,7 +127,9 @@ class LeaveRepository {
       final response = await _api.dio.get('/leave-requests/stats');
       final data = response.data as Map<String, dynamic>;
       if (data['success'] == true && data['data'] != null) {
-        return data['data'] as Map<String, dynamic>;
+        final stats = data['data'] as Map<String, dynamic>;
+        ResponseCache.write(CacheKeys.leaveStats, stats);
+        return stats;
       }
       return {};
     } on DioException {
@@ -99,10 +143,9 @@ class LeaveRepository {
         'per_page': 100,
       });
       final data = response.data as Map<String, dynamic>;
-      final items = data['data'] as List<dynamic>? ?? [];
-      return items
-          .map((e) => LeaveEntitlement.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final entitlements = _parseEntitlements(data);
+      ResponseCache.write(CacheKeys.leaveEntitlements, data);
+      return entitlements;
     } on DioException {
       return [];
     }

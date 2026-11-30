@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import '../models/outside_work_request.dart';
 import '../models/paginated_response.dart';
 import '../services/barom_api.dart';
+import '../services/response_cache.dart';
 
 class CreateOutsideWorkResult {
   final OutsideWorkRequest? request;
@@ -23,11 +24,27 @@ class OutsideWorkRepository {
       '/my-outside-work-requests',
       queryParameters: {'page': page, 'per_page': perPage},
     );
-    return PaginatedResponse.fromJson(
-      response.data as Map<String, dynamic>,
-      (item) => OutsideWorkRequest.fromJson(item as Map<String, dynamic>),
-    );
+    final data = response.data as Map<String, dynamic>;
+    final result = _parse(data);
+    if (page == 1) ResponseCache.write(CacheKeys.myOutsideWork, data);
+    return result;
   }
+
+  /// The first page saved from the last visit; null if none.
+  PaginatedResponse<OutsideWorkRequest>? peekMyRequests() {
+    final saved = ResponseCache.read(CacheKeys.myOutsideWork);
+    if (saved is! Map<String, dynamic>) return null;
+    try {
+      return _parse(saved);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  PaginatedResponse<OutsideWorkRequest> _parse(Map<String, dynamic> data) => PaginatedResponse.fromJson(
+        data,
+        (item) => OutsideWorkRequest.fromJson(item as Map<String, dynamic>),
+      );
 
   Future<CreateOutsideWorkResult> createRequest({
     required String startDate,

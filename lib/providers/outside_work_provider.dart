@@ -52,7 +52,14 @@ class OutsideWorkState {
 class OutsideWorkNotifier extends StateNotifier<OutsideWorkState> {
   final OutsideWorkRepository _repo;
 
-  OutsideWorkNotifier(this._repo) : super(const OutsideWorkState());
+  OutsideWorkNotifier(this._repo) : super(_fromSaved(_repo));
+
+  /// Open with the list shown last time; refresh() brings the live one.
+  static OutsideWorkState _fromSaved(OutsideWorkRepository repo) {
+    final saved = repo.peekMyRequests();
+    if (saved == null) return const OutsideWorkState();
+    return OutsideWorkState(requests: saved.data, hasMore: saved.hasMore, total: saved.total);
+  }
 
   Future<void> refresh() async {
     state = state.copyWith(isLoading: true, clearError: true);

@@ -3,6 +3,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/attendance_record.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/session_helper.dart';
+import '../common/skeleton.dart';
 
 class SessionPunchList extends StatelessWidget {
   final AttendanceRecord? record;
@@ -36,10 +37,7 @@ class SessionPunchList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isSyncing && record == null) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const SkeletonList(count: 2);
     }
     return Column(
       children: sessions.map((session) => _buildSession(context, session)).toList(),

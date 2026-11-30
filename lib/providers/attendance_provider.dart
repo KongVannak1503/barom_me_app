@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,7 +78,21 @@ class AttendanceStatusState {
 class AttendanceStatusNotifier extends StateNotifier<AttendanceStatusState> {
   final AttendanceRepository _repo;
 
-  AttendanceStatusNotifier(this._repo) : super(const AttendanceStatusState());
+  AttendanceStatusNotifier(this._repo) : super(_fromSaved(_repo));
+
+  /// Open with the status saved from the last visit (profile and check-in button
+  /// show at once); refresh() then brings the live one.
+  static AttendanceStatusState _fromSaved(AttendanceRepository repo) {
+    final saved = repo.peekStatus();
+    if (saved == null) return const AttendanceStatusState();
+    return AttendanceStatusState(
+      initialLoading: false,
+      todayRecord: saved.todayAttendance,
+      employee: saved.employee,
+      rosterShift: saved.rosterShift,
+      outsideWorkPermit: saved.outsideWorkPermit,
+    );
+  }
 
   Future<void> refresh() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -207,10 +223,19 @@ class AttendanceHistoryNotifier extends AsyncNotifier<AttendanceHistoryState> {
       date == null ? null : DateFormatter.format(date);
 
   @override
-  Future<AttendanceHistoryState> build() async {
-    final result = await ref
-        .read(attendanceRepositoryProvider)
-        .getHistory(page: 1, date: _formatDate(null));
+  FutureOr<AttendanceHistoryState> build() {
+    final repo = ref.read(attendanceRepositoryProvider);
+    // Seen before: show the saved first page in the very first frame (returned
+    // without a Future); the screen then refreshes it.
+    final saved = repo.peekHistory();
+    if (saved != null) {
+      return AttendanceHistoryState(items: saved.data, page: 1, hasMore: saved.hasMore);
+    }
+    return _loadFirstPage(repo);
+  }
+
+  Future<AttendanceHistoryState> _loadFirstPage(AttendanceRepository repo) async {
+    final result = await repo.getHistory(page: 1, date: _formatDate(null));
     return AttendanceHistoryState(
       items: result.data,
       page: 1,
@@ -218,8 +243,12 @@ class AttendanceHistoryNotifier extends AsyncNotifier<AttendanceHistoryState> {
     );
   }
 
-  Future<void> loadInitial({DateTime? date}) async {
-    state = const AsyncLoading();
+  /// [keepShown]: keep the current list on screen while the new one loads
+  /// (a refresh), instead of the loading skeleton (a new date).
+  Future<void> loadInitial({DateTime? date, bool keepShown = false}) async {
+    state = keepShown
+        ? const AsyncLoading<AttendanceHistoryState>().copyWithPrevious(state)
+        : const AsyncLoading();
     try {
       final result = await ref
           .read(attendanceRepositoryProvider)
@@ -262,7 +291,7 @@ class AttendanceHistoryNotifier extends AsyncNotifier<AttendanceHistoryState> {
     if (current == null) {
       await loadInitial();
     } else {
-      await loadInitial(date: current.selectedDate);
+      await loadInitial(date: current.selectedDate, keepShown: true);
     }
   }
 }

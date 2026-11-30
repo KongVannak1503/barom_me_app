@@ -7,6 +7,7 @@ import '../../themes/app_colors.dart';
 import '../../utils/status_localizer.dart';
 import 'create_leave_screen.dart';
 import 'leave_detail_screen.dart';
+import '../../widgets/common/skeleton.dart';
 
 class MyLeavesScreen extends ConsumerStatefulWidget {
   const MyLeavesScreen({super.key});
@@ -105,7 +106,8 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
   Widget _buildBody(LeaveState state) {
     final l10n = AppLocalizations.of(context)!;
     if (state.isLoading && state.leaves.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      // A list so pull-to-refresh still works.
+      return ListView(children: const [SkeletonList(count: 6)]);
     }
 
     if (state.error != null && state.leaves.isEmpty) {

@@ -6,6 +6,7 @@ import '../../models/outside_work_request.dart';
 import '../../providers/outside_work_provider.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/status_localizer.dart';
+import '../../widgets/common/skeleton.dart';
 
 class MyOutsideWorkScreen extends ConsumerStatefulWidget {
   const MyOutsideWorkScreen({super.key});
@@ -109,7 +110,8 @@ class _MyOutsideWorkScreenState extends ConsumerState<MyOutsideWorkScreen> {
   Widget _buildBody(OutsideWorkState state) {
     final l10n = AppLocalizations.of(context)!;
     if (state.isLoading && state.requests.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      // A list so pull-to-refresh still works.
+      return ListView(children: const [SkeletonList(count: 6)]);
     }
 
     if (state.error != null && state.requests.isEmpty) {

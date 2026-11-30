@@ -67,7 +67,21 @@ class LeaveState {
 class LeaveNotifier extends StateNotifier<LeaveState> {
   final LeaveRepository _repo;
 
-  LeaveNotifier(this._repo) : super(const LeaveState());
+  LeaveNotifier(this._repo) : super(_fromSaved(_repo));
+
+  /// Open with what the screen showed last time; loadInitialData() refreshes it.
+  static LeaveState _fromSaved(LeaveRepository repo) {
+    final saved = repo.peekScreen();
+    if (saved == null) return const LeaveState();
+    return LeaveState(
+      leaves: saved.leaves.data,
+      leaveTypes: saved.types,
+      stats: saved.stats,
+      entitlements: saved.entitlements,
+      hasMore: saved.leaves.hasMore,
+      total: saved.leaves.total,
+    );
+  }
 
   Future<void> loadInitialData() async {
     state = state.copyWith(isLoading: true, clearError: true);
