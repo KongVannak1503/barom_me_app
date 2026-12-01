@@ -10,6 +10,23 @@ import 'create_leave_screen.dart';
 import 'leave_detail_screen.dart';
 import '../../widgets/common/skeleton.dart';
 
+/// A short message for an error string from the leave provider: no
+/// "Exception: " prefix, and no raw Dio / Dart error text (falls back to the
+/// localized connection or generic message when the server sent none).
+String friendlyLeaveError(String raw, AppLocalizations l10n) {
+  final text = raw.replaceFirst('Exception: ', '').trim();
+  if (text.startsWith('DioException')) {
+    final lower = text.toLowerCase();
+    return lower.contains('timeout') || lower.contains('connection')
+        ? l10n.checkConnectionTryAgain
+        : l10n.somethingWentWrong;
+  }
+  if (text.isEmpty || text == 'Unexpected response' || text.contains('is not a subtype of')) {
+    return l10n.somethingWentWrong;
+  }
+  return text;
+}
+
 class MyLeavesScreen extends ConsumerStatefulWidget {
   const MyLeavesScreen({super.key});
 
@@ -34,13 +51,13 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
   /// nothing on screen, the error view shows it instead).
   Future<void> _refresh() async {
     final notifier = ref.read(leaveProvider.notifier);
-    await notifier.refresh();
+    await notifier.refresh(strict: true);
     if (!mounted) return;
     final state = ref.read(leaveProvider);
     if (state.error != null && _hasData(state)) {
       final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${l10n.failedToRefresh}: ${state.error}')),
+        SnackBar(content: Text('${l10n.failedToRefresh}: ${friendlyLeaveError(state.error!, l10n)}')),
       );
     }
   }
@@ -142,7 +159,11 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
                   children: [
                     const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
                     const SizedBox(height: 16),
-                    Text(state.error!, style: const TextStyle(color: AppColors.textSecondary)),
+                    Text(
+                      friendlyLeaveError(state.error!, l10n),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
                     const SizedBox(height: 16),
                     ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
                   ],

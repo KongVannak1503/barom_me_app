@@ -131,32 +131,44 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
     }
   }
 
-  /// Fetch the list, stats and balances again from the server. If any of them
-  /// fails, what is on screen stays as it was and [LeaveState.error] is set.
-  Future<void> refresh() async {
+  /// Fetch the list, stats and balances again from the server. Each part is
+  /// applied on its own: a fresh list is always shown, and stats / balances
+  /// that fail to load keep their previous values (never blanked).
+  ///
+  /// [LeaveState.error] is set when the list fails, and with [strict] (user
+  /// pull-to-refresh, which reports it) also when stats or balances fail.
+  /// After create / cancel (no one to report it) a stats or balance failure
+  /// is silent.
+  Future<void> refresh({bool strict = false}) async {
     state = state.copyWith(isLoading: true, clearError: true);
+
+    // Started together, awaited one by one: none of them can cancel the others.
+    final leavesF = _settle(_repo.getMyLeaves(page: 1));
+    final statsF = _settle(_repo.getLeaveStats(throwOnError: true));
+    final entitlementsF = _settle(_repo.getLeaveEntitlements(throwOnError: true));
+    final (leaves, leavesError) = await leavesF;
+    final (stats, statsError) = await statsF;
+    final (entitlements, entitlementsError) = await entitlementsF;
+
+    final error = leavesError ?? (strict ? statsError ?? entitlementsError : null);
+
+    state = state.copyWith(
+      isLoading: false,
+      leaves: leaves?.data,
+      stats: stats,
+      entitlements: entitlements,
+      currentPage: leaves != null ? 1 : null,
+      hasMore: leaves?.hasMore,
+      total: leaves?.total,
+      error: error?.toString(),
+    );
+  }
+
+  static Future<(T?, Object?)> _settle<T>(Future<T> future) async {
     try {
-      final results = await Future.wait([
-        _repo.getMyLeaves(page: 1),
-        _repo.getLeaveStats(throwOnError: true),
-        _repo.getLeaveEntitlements(throwOnError: true),
-      ]);
-
-      final leavesResult = results[0] as PaginatedResponse<LeaveRequest>;
-      final stats = results[1] as Map<String, dynamic>;
-      final entitlements = results[2] as List<LeaveEntitlement>;
-
-      state = state.copyWith(
-        isLoading: false,
-        leaves: leavesResult.data,
-        stats: stats,
-        entitlements: entitlements,
-        currentPage: 1,
-        hasMore: leavesResult.hasMore,
-        total: leavesResult.total,
-      );
+      return (await future, null);
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: e.toString());
+      return (null, e);
     }
   }
 

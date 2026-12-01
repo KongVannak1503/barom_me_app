@@ -137,16 +137,23 @@ class LeaveRepository {
     } on DioException catch (e) {
       if (throwOnError) throw Exception(_extractError(e));
       return {};
+    } catch (e) {
+      if (throwOnError) throw Exception('Unexpected response');
+      return {};
     }
   }
 
-  /// Always asks the server (the saved copy is only written, never read here).
+  /// The logged-in employee's own balances for the current year
+  /// (`GET /leave-entitlements/my`, leave type included). Always asks the server
+  /// (the saved copy is only written, never read here).
   /// With [throwOnError] a failed request throws instead of returning an empty
   /// list (pull-to-refresh keeps the balances on screen rather than blanking them).
+  /// A response that cannot be parsed counts as a failed request, so it never
+  /// takes the rest of the screen down with it.
   Future<List<LeaveEntitlement>> getLeaveEntitlements({bool throwOnError = false}) async {
     try {
-      final response = await _api.dio.get('/leave-entitlements', queryParameters: {
-        'per_page': 100,
+      final response = await _api.dio.get('/leave-entitlements/my', queryParameters: {
+        'year': DateTime.now().year,
       });
       final data = response.data as Map<String, dynamic>;
       final entitlements = _parseEntitlements(data);
@@ -154,6 +161,9 @@ class LeaveRepository {
       return entitlements;
     } on DioException catch (e) {
       if (throwOnError) throw Exception(_extractError(e));
+      return [];
+    } catch (e) {
+      if (throwOnError) throw Exception('Unexpected response');
       return [];
     }
   }

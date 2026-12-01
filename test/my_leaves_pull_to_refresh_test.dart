@@ -26,41 +26,76 @@ LeaveEntitlement _annual({required double entitled, required double remaining}) 
       leaveTypeColor: '#3B82F6',
     );
 
+LeaveRequest _leave(int id, {String status = 'Pending'}) => LeaveRequest.fromJson({
+      'id': id,
+      'employee_id': 7,
+      'leave_type_id': 4,
+      'start_date': '2026-12-07',
+      'end_date': '2026-12-07',
+      'reason': 'Flu',
+      'status': status,
+      'leave_type': {'name': 'Sick Leave', 'code': 'SL'},
+    });
+
 /// A repository that never touches the network: answers come from the test.
+/// Like the real one, stats and balances that fail return empty unless
+/// `throwOnError` is set, in which case they throw.
 class _FakeLeaveRepository extends LeaveRepository {
   List<LeaveEntitlement> entitlements;
-  bool fail = false;
+  List<LeaveRequest> leaves = [];
+  Map<String, dynamic> stats = {};
+  bool failLeaves = false;
+  bool failStats = false;
+  bool failEntitlements = false;
+  Object error = Exception('No connection');
   Completer<void>? hold;
   int entitlementCalls = 0;
   int myLeavesCalls = 0;
 
   _FakeLeaveRepository(this.entitlements);
 
-  Future<void> _maybeFail() async {
+  /// Every request fails.
+  set fail(bool value) => failLeaves = failStats = failEntitlements = value;
+
+  Future<void> _wait() async {
     final h = hold;
     if (h != null) await h.future;
-    if (fail) throw Exception('No connection');
   }
 
   @override
   Future<PaginatedResponse<LeaveRequest>> getMyLeaves({int page = 1, int perPage = 20}) async {
     myLeavesCalls++;
-    await _maybeFail();
-    return const PaginatedResponse(data: [], currentPage: 1, lastPage: 1, total: 0, perPage: 20);
+    await _wait();
+    if (failLeaves) throw error;
+    return PaginatedResponse(data: leaves, currentPage: 1, lastPage: 1, total: leaves.length, perPage: 20);
   }
 
   @override
   Future<List<LeaveType>> getLeaveTypes() async => [];
 
   @override
-  Future<Map<String, dynamic>> getLeaveStats({bool throwOnError = false}) async => {};
+  Future<Map<String, dynamic>> getLeaveStats({bool throwOnError = false}) async {
+    await _wait();
+    if (failStats) {
+      if (throwOnError) throw error;
+      return {};
+    }
+    return stats;
+  }
 
   @override
   Future<List<LeaveEntitlement>> getLeaveEntitlements({bool throwOnError = false}) async {
     entitlementCalls++;
-    await _maybeFail();
+    await _wait();
+    if (failEntitlements) {
+      if (throwOnError) throw error;
+      return [];
+    }
     return entitlements;
   }
+
+  @override
+  Future<void> cancelLeaveRequest(int id) async {}
 
   @override
   peekScreen() => null;
@@ -143,6 +178,70 @@ void main() {
     expect(find.textContaining('Could not refresh'), findsOneWidget);
   });
 
+  testWidgets('only the balances fail on refresh: new list shown, old balances kept, snackbar', (tester) async {
+    final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)]);
+    await pumpScreen(tester, repo);
+
+    repo.leaves = [_leave(1)];
+    repo.entitlements = [_annual(entitled: 18, remaining: 10)];
+    repo.failEntitlements = true;
+    await pullDown(tester);
+    await tester.pumpAndSettle();
+
+    expect(repo.myLeavesCalls, 2);
+    expect(find.text('Sick Leave'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('10'), findsNothing);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('Could not refresh: No connection'), findsOneWidget);
+  });
+
+  testWidgets('only the stats fail on refresh: new list shown, old stats and balances kept, snackbar',
+      (tester) async {
+    final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..stats = {'total_pending': 4};
+    await pumpScreen(tester, repo);
+    expect(find.text('4'), findsOneWidget);
+
+    repo.leaves = [_leave(1)];
+    repo.stats = {'total_pending': 7};
+    repo.failStats = true;
+    await pullDown(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sick Leave'), findsOneWidget);
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('7'), findsNothing);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.textContaining('Could not refresh'), findsOneWidget);
+  });
+
+  testWidgets('the snackbar shows a short message, not the raw Dio error', (tester) async {
+    final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)]);
+    await pumpScreen(tester, repo);
+
+    repo.error = Exception('DioException [connection timeout]: The request connection took longer than '
+        '0:00:15.000000 and it was aborted.');
+    repo.failEntitlements = true;
+    await pullDown(tester);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not refresh: Could not reach the server. Check your connection and try again.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('DioException'), findsNothing);
+    expect(find.textContaining('Exception:'), findsNothing);
+  });
+
+  test('friendlyLeaveError: strips the prefix, keeps server messages, hides raw errors', () async {
+    final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+    expect(friendlyLeaveError('Exception: Employee not found', l10n), 'Employee not found');
+    expect(friendlyLeaveError('Exception: DioException [bad response]: status 500', l10n), l10n.somethingWentWrong);
+    expect(friendlyLeaveError("type 'String' is not a subtype of type 'num?' in type cast", l10n),
+        l10n.somethingWentWrong);
+  });
+
   testWidgets('pull-to-refresh works from the error state', (tester) async {
     final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..fail = true;
     await pumpScreen(tester, repo);
@@ -158,6 +257,131 @@ void main() {
     expect(repo.myLeavesCalls, callsBefore + 1);
     expect(find.text('Retry'), findsNothing);
     expect(find.byKey(const Key('leave-balance-section')), findsOneWidget);
+  });
+
+  group('LeaveNotifier.refresh', () {
+    ProviderContainer containerFor(_FakeLeaveRepository repo) {
+      final container = ProviderContainer(overrides: [leaveRepositoryProvider.overrideWithValue(repo)]);
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    test('after cancel, stats failing: the leave shows its new status, old stats kept, no error', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])
+        ..leaves = [_leave(1)]
+        ..stats = {'total_pending': 1};
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      await notifier.loadInitialData();
+
+      repo.leaves = [_leave(1, status: 'Cancelled')];
+      repo.failStats = true;
+      await notifier.cancelLeaveRequest(1);
+
+      final state = container.read(leaveProvider);
+      expect(state.leaves.single.status, 'Cancelled');
+      expect(state.stats, {'total_pending': 1});
+      expect(state.entitlements.single.remainingDays, 12);
+      expect(state.error, isNull);
+      expect(state.isLoading, isFalse);
+    });
+
+    test('strict (pull-to-refresh) reports a balance failure but still applies the list', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)]);
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      await notifier.loadInitialData();
+
+      repo.leaves = [_leave(1)];
+      repo.failEntitlements = true;
+      await notifier.refresh(strict: true);
+
+      final state = container.read(leaveProvider);
+      expect(state.leaves, hasLength(1));
+      expect(state.entitlements.single.remainingDays, 12);
+      expect(state.error, contains('No connection'));
+    });
+  });
+
+  group('LeaveEntitlement.fromJson', () {
+    test('reads days sent as decimal strings (Laravel decimal:1 cast)', () {
+      final e = LeaveEntitlement.fromJson({
+        'id': 1,
+        'employee_id': 7,
+        'leave_type_id': 3,
+        'year': 2026,
+        'entitled_days': '18.0',
+        'used_days': '5.5',
+        'remaining_days': '12.5',
+        'leave_type': {'name': 'Annual Leave', 'code': 'AL', 'color': '#3B82F6'},
+      });
+      expect(e.entitledDays, 18);
+      expect(e.usedDays, 5.5);
+      expect(e.remainingDays, 12.5);
+      expect(e.leaveTypeName, 'Annual Leave');
+    });
+
+    test('still reads plain numbers; missing or junk values become 0', () {
+      final e = LeaveEntitlement.fromJson({
+        'id': 1,
+        'employee_id': 7,
+        'leave_type_id': 3,
+        'entitled_days': 18,
+        'used_days': null,
+        'remaining_days': 'n/a',
+      });
+      expect(e.entitledDays, 18);
+      expect(e.usedDays, 0);
+      expect(e.remainingDays, 0);
+    });
+  });
+
+  group('LeaveRepository.getLeaveEntitlements against a fake server', () {
+    late Interceptor server;
+    late List<RequestOptions> requests;
+    late Object body;
+    setUp(() {
+      requests = [];
+      // First in line, so nothing reaches the network or secure storage.
+      server = InterceptorsWrapper(
+        onRequest: (options, handler) {
+          requests.add(options);
+          handler.resolve(Response(requestOptions: options, statusCode: 200, data: body));
+        },
+      );
+      BaromApi().dio.interceptors.insert(0, server);
+    });
+    tearDown(() => BaromApi().dio.interceptors.remove(server));
+
+    test('asks for the own balances of the current year and parses string days', () async {
+      body = {
+        'success': true,
+        'data': [
+          {
+            'id': 1,
+            'employee_id': 7,
+            'leave_type_id': 3,
+            'year': DateTime.now().year,
+            'entitled_days': '18.0',
+            'used_days': '5.5',
+            'remaining_days': '12.5',
+            'leave_type': {'name': 'Annual Leave', 'code': 'AL'},
+          },
+        ],
+      };
+      final result = await LeaveRepository().getLeaveEntitlements();
+
+      expect(requests.single.path, '/leave-entitlements/my');
+      expect(requests.single.queryParameters, {'year': DateTime.now().year});
+      expect(result.single.remainingDays, 12.5);
+      expect(result.single.leaveTypeName, 'Annual Leave');
+    });
+
+    test('an unparseable response: empty on first load, throws on refresh', () async {
+      body = {'success': true, 'data': 'unexpected'};
+      expect(await LeaveRepository().getLeaveEntitlements(), isEmpty);
+      await expectLater(LeaveRepository().getLeaveEntitlements(throwOnError: true), throwsException);
+    });
   });
 
   group('LeaveRepository on a failed request', () {

@@ -92,6 +92,8 @@ abstract final class CacheKeys {
   static const myLeaves = 'leaves.my.p1';
   static const leaveTypes = 'leaves.types';
   static const leaveStats = 'leaves.stats';
-  static const leaveEntitlements = 'leaves.entitlements';
+  // Own balances (/leave-entitlements/my). New key so a copy saved from the old
+  // company-wide list is never shown.
+  static const leaveEntitlements = 'leaves.entitlements.my';
   static const myOutsideWork = 'outside_work.my.p1';
 }
