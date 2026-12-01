@@ -149,7 +149,8 @@ class LeaveRepository {
   /// With [throwOnError] a failed request throws instead of returning an empty
   /// list (pull-to-refresh keeps the balances on screen rather than blanking them).
   /// A response that cannot be parsed counts as a failed request, so it never
-  /// takes the rest of the screen down with it.
+  /// takes the rest of the screen down with it. A 404 (older backend without
+  /// the endpoint) is an empty list, never an error.
   Future<List<LeaveEntitlement>> getLeaveEntitlements({bool throwOnError = false}) async {
     try {
       final response = await _api.dio.get('/leave-entitlements/my', queryParameters: {
@@ -160,6 +161,9 @@ class LeaveRepository {
       ResponseCache.write(CacheKeys.leaveEntitlements, data);
       return entitlements;
     } on DioException catch (e) {
+      // A backend without /leave-entitlements/my routes it to show(): 404.
+      // That means "no balances to show", not a failure.
+      if (e.response?.statusCode == 404) return [];
       if (throwOnError) throw Exception(_extractError(e));
       return [];
     } catch (e) {

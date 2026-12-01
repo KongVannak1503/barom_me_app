@@ -46,15 +46,20 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
   /// Something (requests or balances) is on screen.
   bool _hasData(LeaveState state) => state.leaves.isNotEmpty || state.entitlements.isNotEmpty;
 
+  /// The full-page error: only when the request list itself failed and
+  /// nothing is on screen. A stats or balance failure alone keeps the normal
+  /// view ("No leave requests yet") and is reported in a snackbar.
+  bool _showsErrorView(LeaveState state) => state.error != null && state.listFailed && !_hasData(state);
+
   /// Re-fetch from the server. The indicator stays until this completes; on
-  /// failure what is on screen stays and the error is shown in a snackbar (with
-  /// nothing on screen, the error view shows it instead).
+  /// failure what is on screen stays and the error is shown in a snackbar (when
+  /// the error view is shown, it shows the error instead).
   Future<void> _refresh() async {
     final notifier = ref.read(leaveProvider.notifier);
     await notifier.refresh(strict: true);
     if (!mounted) return;
     final state = ref.read(leaveProvider);
-    if (state.error != null && _hasData(state)) {
+    if (state.error != null && !_showsErrorView(state)) {
       final l10n = AppLocalizations.of(context)!;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${l10n.failedToRefresh}: ${friendlyLeaveError(state.error!, l10n)}')),
@@ -146,7 +151,7 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
       );
     }
 
-    if (state.error != null && !_hasData(state)) {
+    if (_showsErrorView(state)) {
       return LayoutBuilder(
         builder: (context, constraints) => ListView(
           physics: const AlwaysScrollableScrollPhysics(),

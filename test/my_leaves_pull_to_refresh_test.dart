@@ -97,9 +97,34 @@ class _FakeLeaveRepository extends LeaveRepository {
   @override
   Future<void> cancelLeaveRequest(int id) async {}
 
+  /// What the screen showed last time (restored before loadInitialData()).
+  ({
+    PaginatedResponse<LeaveRequest> leaves,
+    List<LeaveType> types,
+    Map<String, dynamic> stats,
+    List<LeaveEntitlement> entitlements,
+  })? saved;
+
   @override
-  peekScreen() => null;
+  peekScreen() => saved;
 }
+
+({
+  PaginatedResponse<LeaveRequest> leaves,
+  List<LeaveType> types,
+  Map<String, dynamic> stats,
+  List<LeaveEntitlement> entitlements,
+}) _savedScreen({
+  List<LeaveRequest> leaves = const [],
+  Map<String, dynamic> stats = const {},
+  List<LeaveEntitlement> entitlements = const [],
+}) =>
+    (
+      leaves: PaginatedResponse(data: leaves, currentPage: 1, lastPage: 1, total: leaves.length, perPage: 20),
+      types: <LeaveType>[],
+      stats: stats,
+      entitlements: entitlements,
+    );
 
 void main() {
   Future<void> pumpScreen(WidgetTester tester, _FakeLeaveRepository repo) async {
@@ -242,6 +267,51 @@ void main() {
         l10n.somethingWentWrong);
   });
 
+  testWidgets('opening with saved balances: a failed balance call on load keeps them, no error',
+      (tester) async {
+    final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 10)])
+      ..saved = _savedScreen(stats: {'total_pending': 4}, entitlements: [_annual(entitled: 18, remaining: 12)])
+      ..leaves = [_leave(1)]
+      ..stats = {'total_pending': 7}
+      ..failEntitlements = true
+      ..failStats = true;
+    await pumpScreen(tester, repo);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sick Leave'), findsOneWidget); // the list loaded
+    expect(find.text('12'), findsOneWidget); // saved balance kept
+    expect(find.text('4'), findsOneWidget); // saved stats kept, not 0
+    expect(find.text('Retry'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('first open with only the stats failing: normal view, not "Something went wrong"',
+      (tester) async {
+    final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..failStats = true;
+    await pumpScreen(tester, repo);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Retry'), findsNothing);
+    expect(find.byKey(const Key('leave-balance-section')), findsOneWidget);
+    expect(find.text('No leave requests yet'), findsOneWidget);
+  });
+
+  testWidgets('no requests and no balances, stats fail on pull: empty view plus snackbar, not the error page',
+      (tester) async {
+    final repo = _FakeLeaveRepository([]);
+    await pumpScreen(tester, repo);
+    expect(find.text('No leave requests yet'), findsOneWidget);
+
+    repo.failStats = true;
+    await pullDown(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('No leave requests yet'), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.textContaining('Could not refresh'), findsOneWidget);
+  });
+
   testWidgets('pull-to-refresh works from the error state', (tester) async {
     final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..fail = true;
     await pumpScreen(tester, repo);
@@ -284,6 +354,41 @@ void main() {
       expect(state.entitlements.single.remainingDays, 12);
       expect(state.error, isNull);
       expect(state.isLoading, isFalse);
+    });
+
+    test('initial load with the balance call failing keeps the saved balances and stats', () async {
+      final repo = _FakeLeaveRepository([])
+        ..saved = _savedScreen(stats: {'total_pending': 2}, entitlements: [_annual(entitled: 18, remaining: 12)])
+        ..leaves = [_leave(1)]
+        ..failEntitlements = true
+        ..failStats = true;
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      expect(container.read(leaveProvider).entitlements.single.remainingDays, 12);
+
+      await notifier.loadInitialData();
+
+      final state = container.read(leaveProvider);
+      expect(state.leaves, hasLength(1));
+      expect(state.entitlements.single.remainingDays, 12);
+      expect(state.stats, {'total_pending': 2});
+      expect(state.error, isNull);
+      expect(state.listFailed, isFalse);
+      expect(state.isLoading, isFalse);
+    });
+
+    test('initial load with the list failing keeps the saved list and reports the error', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 10)])
+        ..saved = _savedScreen(leaves: [_leave(1)])
+        ..failLeaves = true;
+      final container = containerFor(repo);
+      await container.read(leaveProvider.notifier).loadInitialData();
+
+      final state = container.read(leaveProvider);
+      expect(state.leaves, hasLength(1));
+      expect(state.entitlements.single.remainingDays, 10);
+      expect(state.error, contains('No connection'));
+      expect(state.listFailed, isTrue);
     });
 
     test('strict (pull-to-refresh) reports a balance failure but still applies the list', () async {
@@ -407,6 +512,41 @@ void main() {
       final repo = LeaveRepository();
       await expectLater(repo.getLeaveEntitlements(throwOnError: true), throwsException);
       await expectLater(repo.getLeaveStats(throwOnError: true), throwsException);
+    });
+  });
+
+  group('LeaveRepository.getLeaveEntitlements against a backend without /my', () {
+    late Interceptor oldServer;
+    late int status;
+    setUp(() {
+      // First in line, so nothing reaches the network or secure storage.
+      oldServer = InterceptorsWrapper(
+        onRequest: (options, handler) => handler.reject(
+          DioException(
+            requestOptions: options,
+            type: DioExceptionType.badResponse,
+            response: Response(
+              requestOptions: options,
+              statusCode: status,
+              data: {'message': status == 404 ? 'No query results' : 'Server Error'},
+            ),
+          ),
+        ),
+      );
+      BaromApi().dio.interceptors.insert(0, oldServer);
+    });
+    tearDown(() => BaromApi().dio.interceptors.remove(oldServer));
+
+    test('a 404 is an empty list, even on refresh', () async {
+      status = 404;
+      final repo = LeaveRepository();
+      expect(await repo.getLeaveEntitlements(), isEmpty);
+      expect(await repo.getLeaveEntitlements(throwOnError: true), isEmpty);
+    });
+
+    test('other server errors still throw on refresh', () async {
+      status = 500;
+      await expectLater(LeaveRepository().getLeaveEntitlements(throwOnError: true), throwsException);
     });
   });
 }

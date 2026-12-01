@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/leave_entitlement.dart';
 import '../models/leave_request.dart';
 import '../models/leave_type.dart';
-import '../models/paginated_response.dart';
 import '../repositories/leave_repository.dart';
 
 final leaveRepositoryProvider = Provider<LeaveRepository>((ref) {
@@ -23,6 +22,10 @@ class LeaveState {
   final bool hasMore;
   final int total;
 
+  /// The last load / refresh of the request list itself failed ([error] can
+  /// also come from stats or balances alone, which keep the list usable).
+  final bool listFailed;
+
   const LeaveState({
     this.isLoading = false,
     this.isSubmitting = false,
@@ -34,6 +37,7 @@ class LeaveState {
     this.currentPage = 1,
     this.hasMore = false,
     this.total = 0,
+    this.listFailed = false,
   });
 
   LeaveState copyWith({
@@ -47,6 +51,7 @@ class LeaveState {
     int? currentPage,
     bool? hasMore,
     int? total,
+    bool? listFailed,
     bool clearError = false,
   }) {
     return LeaveState(
@@ -60,6 +65,7 @@ class LeaveState {
       currentPage: currentPage ?? this.currentPage,
       hasMore: hasMore ?? this.hasMore,
       total: total ?? this.total,
+      listFailed: listFailed ?? this.listFailed,
     );
   }
 }
@@ -83,34 +89,35 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
     );
   }
 
+  /// First load when My Leaves opens (on top of what [peekScreen] restored).
+  /// Each part is settled on its own like [refresh]: a part that fails keeps
+  /// its previous (saved) value instead of blanking it, and only a failed list
+  /// sets [LeaveState.error].
   Future<void> loadInitialData() async {
     state = state.copyWith(isLoading: true, clearError: true);
-    try {
-      final results = await Future.wait([
-        _repo.getMyLeaves(page: 1),
-        _repo.getLeaveTypes(),
-        _repo.getLeaveStats(),
-        _repo.getLeaveEntitlements(),
-      ]);
 
-      final leavesResult = results[0] as PaginatedResponse<LeaveRequest>;
-      final leaveTypes = results[1] as List<LeaveType>;
-      final stats = results[2] as Map<String, dynamic>;
-      final entitlements = results[3] as List<LeaveEntitlement>;
+    // Started together, awaited one by one: none of them can cancel the others.
+    final leavesF = _settle(_repo.getMyLeaves(page: 1));
+    final typesF = _settle(_repo.getLeaveTypes());
+    final statsF = _settle(_repo.getLeaveStats(throwOnError: true));
+    final entitlementsF = _settle(_repo.getLeaveEntitlements(throwOnError: true));
+    final (leaves, leavesError) = await leavesF;
+    final (leaveTypes, _) = await typesF;
+    final (stats, _) = await statsF;
+    final (entitlements, _) = await entitlementsF;
 
-      state = state.copyWith(
-        isLoading: false,
-        leaves: leavesResult.data,
-        leaveTypes: leaveTypes,
-        stats: stats,
-        entitlements: entitlements,
-        currentPage: 1,
-        hasMore: leavesResult.hasMore,
-        total: leavesResult.total,
-      );
-    } catch (e) {
-      state = state.copyWith(isLoading: false, error: e.toString());
-    }
+    state = state.copyWith(
+      isLoading: false,
+      leaves: leaves?.data,
+      leaveTypes: leaveTypes,
+      stats: stats,
+      entitlements: entitlements,
+      currentPage: leaves != null ? 1 : null,
+      hasMore: leaves?.hasMore,
+      total: leaves?.total,
+      listFailed: leavesError != null,
+      error: leavesError?.toString(),
+    );
   }
 
   Future<void> loadMore() async {
@@ -160,6 +167,7 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
       currentPage: leaves != null ? 1 : null,
       hasMore: leaves?.hasMore,
       total: leaves?.total,
+      listFailed: leavesError != null,
       error: error?.toString(),
     );
   }
