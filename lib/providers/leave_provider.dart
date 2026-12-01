@@ -131,13 +131,15 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
     }
   }
 
+  /// Fetch the list, stats and balances again from the server. If any of them
+  /// fails, what is on screen stays as it was and [LeaveState.error] is set.
   Future<void> refresh() async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final results = await Future.wait([
         _repo.getMyLeaves(page: 1),
-        _repo.getLeaveStats(),
-        _repo.getLeaveEntitlements(),
+        _repo.getLeaveStats(throwOnError: true),
+        _repo.getLeaveEntitlements(throwOnError: true),
       ]);
 
       final leavesResult = results[0] as PaginatedResponse<LeaveRequest>;

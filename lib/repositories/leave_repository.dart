@@ -122,7 +122,9 @@ class LeaveRepository {
     return types;
   }
 
-  Future<Map<String, dynamic>> getLeaveStats() async {
+  /// With [throwOnError] a failed request throws instead of returning an empty
+  /// map (pull-to-refresh keeps what is on screen rather than blanking it).
+  Future<Map<String, dynamic>> getLeaveStats({bool throwOnError = false}) async {
     try {
       final response = await _api.dio.get('/leave-requests/stats');
       final data = response.data as Map<String, dynamic>;
@@ -132,12 +134,16 @@ class LeaveRepository {
         return stats;
       }
       return {};
-    } on DioException {
+    } on DioException catch (e) {
+      if (throwOnError) throw Exception(_extractError(e));
       return {};
     }
   }
 
-  Future<List<LeaveEntitlement>> getLeaveEntitlements() async {
+  /// Always asks the server (the saved copy is only written, never read here).
+  /// With [throwOnError] a failed request throws instead of returning an empty
+  /// list (pull-to-refresh keeps the balances on screen rather than blanking them).
+  Future<List<LeaveEntitlement>> getLeaveEntitlements({bool throwOnError = false}) async {
     try {
       final response = await _api.dio.get('/leave-entitlements', queryParameters: {
         'per_page': 100,
@@ -146,7 +152,8 @@ class LeaveRepository {
       final entitlements = _parseEntitlements(data);
       ResponseCache.write(CacheKeys.leaveEntitlements, data);
       return entitlements;
-    } on DioException {
+    } on DioException catch (e) {
+      if (throwOnError) throw Exception(_extractError(e));
       return [];
     }
   }

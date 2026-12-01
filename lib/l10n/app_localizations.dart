@@ -638,6 +638,30 @@ abstract class AppLocalizations {
   /// **'Tap + to create one'**
   String get tapPlusToCreateOne;
 
+  /// No description provided for @leaveBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave balance'**
+  String get leaveBalance;
+
+  /// No description provided for @entitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Entitled'**
+  String get entitled;
+
+  /// No description provided for @remaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get remaining;
+
+  /// No description provided for @failedToRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh'**
+  String get failedToRefresh;
+
   /// No description provided for @cancelLeave.
   ///
   /// In en, this message translates to:

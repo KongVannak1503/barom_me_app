@@ -296,6 +296,18 @@ class AppLocalizationsKm extends AppLocalizations {
   String get tapPlusToCreateOne => 'ចុច + ដើម្បីបង្កើតសំណើ';
 
   @override
+  String get leaveBalance => 'សមតុល្យច្បាប់';
+
+  @override
+  String get entitled => 'សិទ្ធិ';
+
+  @override
+  String get remaining => 'នៅសល់';
+
+  @override
+  String get failedToRefresh => 'មិនអាចផ្ទុកឡើងវិញបានទេ';
+
+  @override
   String get cancelLeave => 'បោះបង់ច្បាប់';
 
   @override

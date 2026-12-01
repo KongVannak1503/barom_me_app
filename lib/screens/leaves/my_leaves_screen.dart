@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/leave_entitlement.dart';
 import '../../models/leave_request.dart';
 import '../../providers/leave_provider.dart';
 import '../../themes/app_colors.dart';
@@ -25,8 +26,23 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
     });
   }
 
+  /// Something (requests or balances) is on screen.
+  bool _hasData(LeaveState state) => state.leaves.isNotEmpty || state.entitlements.isNotEmpty;
+
+  /// Re-fetch from the server. The indicator stays until this completes; on
+  /// failure what is on screen stays and the error is shown in a snackbar (with
+  /// nothing on screen, the error view shows it instead).
   Future<void> _refresh() async {
-    await ref.read(leaveProvider.notifier).refresh();
+    final notifier = ref.read(leaveProvider.notifier);
+    await notifier.refresh();
+    if (!mounted) return;
+    final state = ref.read(leaveProvider);
+    if (state.error != null && _hasData(state)) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.failedToRefresh}: ${state.error}')),
+      );
+    }
   }
 
   void _openCreate() {
@@ -105,31 +121,49 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
 
   Widget _buildBody(LeaveState state) {
     final l10n = AppLocalizations.of(context)!;
-    if (state.isLoading && state.leaves.isEmpty) {
-      // A list so pull-to-refresh still works.
-      return ListView(children: const [SkeletonList(count: 6)]);
+    // Every state is an always-scrollable list so pull-to-refresh still works.
+    if (state.isLoading && !_hasData(state)) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: const [SkeletonList(count: 6)],
+      );
     }
 
-    if (state.error != null && state.leaves.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    if (state.error != null && !_hasData(state)) {
+      return LayoutBuilder(
+        builder: (context, constraints) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
-            const SizedBox(height: 16),
-            Text(state.error!, style: const TextStyle(color: AppColors.textSecondary)),
-            const SizedBox(height: 16),
-            ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
+                    const SizedBox(height: 16),
+                    Text(state.error!, style: const TextStyle(color: AppColors.textSecondary)),
+                    const SizedBox(height: 16),
+                    ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       );
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
       children: [
         _buildStatsRow(state.stats),
         const SizedBox(height: 20),
+        if (state.entitlements.isNotEmpty) ...[
+          _buildBalanceSection(state.entitlements),
+          const SizedBox(height: 20),
+        ],
         if (state.leaves.isEmpty)
           Center(
             child: Padding(
@@ -187,6 +221,79 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
       ],
     );
   }
+
+  Widget _buildBalanceSection(List<LeaveEntitlement> entitlements) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      key: const Key('leave-balance-section'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.leaveBalance,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 10),
+        ...entitlements.map((e) => _buildBalanceCard(e, l10n)),
+      ],
+    );
+  }
+
+  Widget _buildBalanceCard(LeaveEntitlement e, AppLocalizations l10n) {
+    final name = e.leaveTypeName ?? e.leaveTypeCode ?? l10n.leaveType;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: _parseColor(e.leaveTypeColor) ?? AppColors.primary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              name,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+            ),
+          ),
+          _balanceValue(l10n.entitled, e.entitledDays),
+          const SizedBox(width: 16),
+          _balanceValue(l10n.remaining, e.remainingDays, highlight: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _balanceValue(String label, double days, {bool highlight = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        const SizedBox(height: 2),
+        Text(
+          _formatDays(days),
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: highlight ? AppColors.success : AppColors.textPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 12.0 -> "12", 1.5 -> "1.5".
+  static String _formatDays(double days) =>
+      days == days.roundToDouble() ? days.toInt().toString() : days.toString();
 
   Widget _statCard({
     required IconData icon,

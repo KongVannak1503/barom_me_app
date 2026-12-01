@@ -291,6 +291,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tapPlusToCreateOne => 'Tap + to create one';
 
   @override
+  String get leaveBalance => 'Leave balance';
+
+  @override
+  String get entitled => 'Entitled';
+
+  @override
+  String get remaining => 'Remaining';
+
+  @override
+  String get failedToRefresh => 'Could not refresh';
+
+  @override
   String get cancelLeave => 'Cancel Leave';
 
   @override
