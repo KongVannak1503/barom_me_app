@@ -162,5 +162,6 @@
   "passwordChanged": "Password changed. Other devices have been signed out.",
   "tooManyAttemptsTryLater": "Too many attempts. Please wait a minute and try again.",
   "checkConnectionTryAgain": "Could not reach the server. Check your connection and try again.",
-  "showPasswords": "Show passwords"
+  "showPasswords": "Show passwords",
+  "changePasswordUnavailable": "Changing your password is not available yet. Please try again later."
 }

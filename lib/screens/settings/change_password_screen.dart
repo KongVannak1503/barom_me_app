@@ -5,6 +5,49 @@ import '../../l10n/app_localizations.dart';
 import '../../services/barom_api.dart';
 import '../../themes/app_colors.dart';
 
+/// The text shown when POST /change-password fails. Known validation errors get
+/// a translated message; any other validation error shows the server's own text,
+/// so the user never sees a bare "Something went wrong" for a fixable mistake.
+String changePasswordErrorMessage(DioException e, AppLocalizations l10n) {
+  final response = e.response;
+  if (response == null) return l10n.checkConnectionTryAgain;
+
+  final status = response.statusCode;
+  final data = response.data is Map ? response.data as Map : const {};
+  final serverMessage = data['message'] is String ? (data['message'] as String).trim() : '';
+
+  if (status == 429) return l10n.tooManyAttemptsTryLater;
+  // A server without the endpoint (older backend) answers 404 / 405.
+  if (status == 404 || status == 405) return l10n.changePasswordUnavailable;
+  if (status == 422) {
+    final errors = data['errors'];
+    if (errors is Map) {
+      final current = errors['current_password'];
+      if (current is List && current.isNotEmpty) {
+        final text = current.first.toString();
+        if (text == 'CURRENT_PASSWORD_INCORRECT' || text.toLowerCase().contains('incorrect')) {
+          return l10n.currentPasswordIncorrect;
+        }
+        return text;
+      }
+      final password = errors['password'];
+      if (password is List && password.isNotEmpty) {
+        final text = password.first.toString();
+        final lower = text.toLowerCase();
+        if (lower.contains('confirmation')) return l10n.passwordsDoNotMatch;
+        if (lower.contains('different')) return l10n.passwordMustBeDifferent;
+        if (RegExp(r'at least \d+ characters').hasMatch(lower)) return l10n.passwordTooShort;
+        return text;
+      }
+      for (final value in errors.values) {
+        if (value is List && value.isNotEmpty) return value.first.toString();
+      }
+    }
+    if (serverMessage.isNotEmpty) return serverMessage;
+  }
+  return l10n.somethingWentWrong;
+}
+
 /// Settings → Change password (POST /change-password).
 /// Other devices are signed out by the server; this device stays signed in.
 class ChangePasswordScreen extends StatefulWidget {
@@ -43,26 +86,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     return null;
   }
 
-  String _messageFor(DioException e, AppLocalizations l10n) {
-    final status = e.response?.statusCode;
-    if (status == 429) return l10n.tooManyAttemptsTryLater;
-    if (status == 422) {
-      final errors = (e.response?.data is Map) ? (e.response!.data as Map)['errors'] : null;
-      if (errors is Map) {
-        if (errors.containsKey('current_password')) return l10n.currentPasswordIncorrect;
-        final password = errors['password'];
-        if (password is List && password.isNotEmpty) {
-          final text = password.first.toString().toLowerCase();
-          if (text.contains('confirmation')) return l10n.passwordsDoNotMatch;
-          if (text.contains('different')) return l10n.passwordMustBeDifferent;
-          return l10n.passwordTooShort;
-        }
-      }
-    }
-    if (e.response == null) return l10n.checkConnectionTryAgain;
-    return l10n.somethingWentWrong;
-  }
-
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
     FocusScope.of(context).unfocus();
@@ -89,7 +112,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       );
       context.go('/settings');
     } on DioException catch (e) {
-      if (mounted) setState(() => _error = _messageFor(e, l10n));
+      if (mounted) setState(() => _error = changePasswordErrorMessage(e, l10n));
     } catch (_) {
       if (mounted) setState(() => _error = l10n.somethingWentWrong);
     } finally {

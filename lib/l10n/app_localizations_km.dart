@@ -527,4 +527,8 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get showPasswords => 'បង្ហាញពាក្យសម្ងាត់';
+
+  @override
+  String get changePasswordUnavailable =>
+      'មិនទាន់អាចប្ដូរពាក្យសម្ងាត់បាននៅឡើយទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។';
 }

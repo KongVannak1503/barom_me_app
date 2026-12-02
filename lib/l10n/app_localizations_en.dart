@@ -521,4 +521,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showPasswords => 'Show passwords';
+
+  @override
+  String get changePasswordUnavailable =>
+      'Changing your password is not available yet. Please try again later.';
 }

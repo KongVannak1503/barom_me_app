@@ -1075,6 +1075,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show passwords'**
   String get showPasswords;
+
+  /// No description provided for @changePasswordUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing your password is not available yet. Please try again later.'**
+  String get changePasswordUnavailable;
 }
 
 class _AppLocalizationsDelegate
