@@ -26,6 +26,11 @@ class LeaveState {
   /// also come from stats or balances alone, which keep the list usable).
   final bool listFailed;
 
+  /// The error of the last failed list load. Unlike [error] it is not cleared
+  /// when a refresh starts, only when the list loads, so the inline list error
+  /// keeps its message while a retry is running.
+  final String? listError;
+
   const LeaveState({
     this.isLoading = false,
     this.isSubmitting = false,
@@ -38,6 +43,7 @@ class LeaveState {
     this.hasMore = false,
     this.total = 0,
     this.listFailed = false,
+    this.listError,
   });
 
   LeaveState copyWith({
@@ -52,7 +58,9 @@ class LeaveState {
     bool? hasMore,
     int? total,
     bool? listFailed,
+    String? listError,
     bool clearError = false,
+    bool clearListError = false,
   }) {
     return LeaveState(
       isLoading: isLoading ?? this.isLoading,
@@ -66,6 +74,7 @@ class LeaveState {
       hasMore: hasMore ?? this.hasMore,
       total: total ?? this.total,
       listFailed: listFailed ?? this.listFailed,
+      listError: clearListError ? null : listError ?? this.listError,
     );
   }
 }
@@ -116,6 +125,8 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
       hasMore: leaves?.hasMore,
       total: leaves?.total,
       listFailed: leavesError != null,
+      listError: leavesError?.toString(),
+      clearListError: leavesError == null,
       error: leavesError?.toString(),
     );
   }
@@ -146,7 +157,32 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
   /// pull-to-refresh, which reports it) also when stats or balances fail.
   /// After create / cancel (no one to report it) a stats or balance failure
   /// is silent.
+  ///
+  /// Only one refresh runs at a time. A user refresh ([strict]) while one is
+  /// running joins it (same future, and its stats / balance failures are then
+  /// reported too). A refresh after create / cancel waits for the running one
+  /// and then fetches again, so it sees the change.
   Future<void> refresh({bool strict = false}) async {
+    final running = _refreshing;
+    if (running != null) {
+      if (strict) {
+        _refreshStrict = true;
+        return running;
+      }
+      await running;
+      return refresh(strict: strict);
+    }
+    _refreshStrict = strict;
+    // Cleared before any caller awaiting it resumes.
+    final future = _doRefresh().whenComplete(() => _refreshing = null);
+    _refreshing = future;
+    return future;
+  }
+
+  Future<void>? _refreshing;
+  bool _refreshStrict = false;
+
+  Future<void> _doRefresh() async {
     state = state.copyWith(isLoading: true, clearError: true);
 
     // Started together, awaited one by one: none of them can cancel the others.
@@ -157,7 +193,7 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
     final (stats, statsError) = await statsF;
     final (entitlements, entitlementsError) = await entitlementsF;
 
-    final error = leavesError ?? (strict ? statsError ?? entitlementsError : null);
+    final error = leavesError ?? (_refreshStrict ? statsError ?? entitlementsError : null);
 
     state = state.copyWith(
       isLoading: false,
@@ -168,6 +204,8 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
       hasMore: leaves?.hasMore,
       total: leaves?.total,
       listFailed: leavesError != null,
+      listError: leavesError?.toString(),
+      clearListError: leavesError == null,
       error: error?.toString(),
     );
   }

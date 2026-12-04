@@ -362,6 +362,47 @@ void main() {
     expect(find.byKey(const Key('leave-balance-section')), findsOneWidget);
   });
 
+  testWidgets('while Retry runs: the inline error keeps its message, shows progress, no second request',
+      (tester) async {
+    final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..failLeaves = true;
+    await pumpScreen(tester, repo);
+    await tester.pumpAndSettle();
+    expect(find.text('No connection'), findsOneWidget);
+    expect(repo.myLeavesCalls, 1);
+
+    // A slow network: the retry is held until the test releases it.
+    repo.hold = Completer<void>();
+    await tester.tap(find.text('Retry'));
+    await tester.pump(); // one frame, before the request finishes
+
+    expect(repo.myLeavesCalls, 2);
+    expect(find.byKey(const Key('leave-list-error')), findsOneWidget);
+    expect(find.text('No connection'), findsOneWidget);
+    expect(find.text('Something went wrong'), findsNothing);
+    expect(find.byKey(const Key('leave-list-retrying')), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+
+    // The app-bar refresh and a pull during the retry join it: no overlapping request.
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pump();
+    await tester.fling(find.byType(ListView).first, const Offset(0, 400), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(repo.myLeavesCalls, 2);
+
+    repo.failLeaves = false;
+    repo.leaves = [_leave(1)];
+    repo.hold!.complete();
+    repo.hold = null;
+    await tester.pumpAndSettle();
+
+    expect(repo.myLeavesCalls, 2);
+    expect(find.byKey(const Key('leave-list-error')), findsNothing);
+    expect(find.byKey(const Key('leave-list-retrying')), findsNothing);
+    expect(find.text('Sick Leave'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('list fails with a saved empty list: inline error, not "No leave requests yet"', (tester) async {
     final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])
       ..saved = _savedScreen(entitlements: [_annual(entitled: 18, remaining: 12)])
@@ -454,6 +495,90 @@ void main() {
       expect(state.entitlements.single.remainingDays, 10);
       expect(state.error, contains('No connection'));
       expect(state.listFailed, isTrue);
+    });
+
+    test('a strict refresh while one is running joins it: one request, same result', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)]);
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      await notifier.loadInitialData();
+      final callsBefore = repo.myLeavesCalls;
+
+      repo.hold = Completer<void>();
+      repo.leaves = [_leave(1)];
+      final first = notifier.refresh(strict: true);
+      final second = notifier.refresh(strict: true);
+      repo.hold!.complete();
+      await Future.wait([first, second]);
+
+      expect(repo.myLeavesCalls, callsBefore + 1);
+      final state = container.read(leaveProvider);
+      expect(state.leaves, hasLength(1));
+      expect(state.isLoading, isFalse);
+
+      // Once it is done, the next refresh fetches again.
+      repo.hold = null;
+      await notifier.refresh(strict: true);
+      expect(repo.myLeavesCalls, callsBefore + 2);
+    });
+
+    test('a strict refresh joining a non-strict one still reports a balance failure', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)]);
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      await notifier.loadInitialData();
+
+      repo.hold = Completer<void>();
+      repo.failEntitlements = true;
+      final first = notifier.refresh();
+      final second = notifier.refresh(strict: true);
+      repo.hold!.complete();
+      await Future.wait([first, second]);
+
+      final state = container.read(leaveProvider);
+      expect(state.entitlements.single.remainingDays, 12);
+      expect(state.error, contains('No connection'));
+    });
+
+    test('a refresh after cancel during a running refresh fetches again afterwards', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..leaves = [_leave(1)];
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      await notifier.loadInitialData();
+      final callsBefore = repo.myLeavesCalls;
+
+      final hold = repo.hold = Completer<void>();
+      final pull = notifier.refresh(strict: true); // started before the cancel
+      final cancel = notifier.cancelLeaveRequest(1);
+      await Future<void>.delayed(Duration.zero);
+      repo.leaves = [_leave(1, status: 'Cancelled')];
+      repo.hold = null;
+      hold.complete();
+      await Future.wait([pull, cancel]);
+
+      expect(repo.myLeavesCalls, callsBefore + 2);
+      expect(container.read(leaveProvider).leaves.single.status, 'Cancelled');
+    });
+
+    test('the list error message survives the start of a refresh', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..failLeaves = true;
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      await notifier.loadInitialData();
+      expect(container.read(leaveProvider).listError, contains('No connection'));
+
+      repo.hold = Completer<void>();
+      final retry = notifier.refresh(strict: true);
+      final during = container.read(leaveProvider);
+      expect(during.isLoading, isTrue);
+      expect(during.error, isNull);
+      expect(during.listError, contains('No connection'));
+
+      repo.failLeaves = false;
+      repo.hold!.complete();
+      await retry;
+      expect(container.read(leaveProvider).listError, isNull);
+      expect(container.read(leaveProvider).listFailed, isFalse);
     });
 
     test('strict (pull-to-refresh) reports a balance failure but still applies the list', () async {

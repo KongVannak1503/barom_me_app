@@ -203,13 +203,26 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
                 children: [
                   const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
                   const SizedBox(height: 16),
+                  // listError, not error: refresh() clears error when it starts,
+                  // and the message should stay while the retry is running.
                   Text(
-                    state.error != null ? friendlyLeaveError(state.error!, l10n) : l10n.somethingWentWrong,
+                    state.listError != null ? friendlyLeaveError(state.listError!, l10n) : l10n.somethingWentWrong,
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 16),
-                  ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
+                  if (state.isLoading)
+                    const SizedBox(
+                      key: Key('leave-list-retrying'),
+                      height: 36,
+                      width: 36,
+                      child: Padding(
+                        padding: EdgeInsets.all(6),
+                        child: CircularProgressIndicator(strokeWidth: 3),
+                      ),
+                    )
+                  else
+                    ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
                 ],
               ),
             ),
