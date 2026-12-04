@@ -58,7 +58,14 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
   /// Re-fetch from the server. The indicator stays until this completes; on
   /// failure what is on screen stays and the error is shown in a snackbar (when
   /// the error view is shown, it shows the error instead).
-  Future<void> _refresh() async {
+  ///
+  /// The pull, the app-bar button and Retry share one call while it runs, so a
+  /// failure is reported in one snackbar, not one per tap.
+  Future<void> _refresh() => _refreshing ??= _refreshAndReport().whenComplete(() => _refreshing = null);
+
+  Future<void>? _refreshing;
+
+  Future<void> _refreshAndReport() async {
     final notifier = ref.read(leaveProvider.notifier);
     await notifier.refresh(strict: true);
     if (!mounted) return;

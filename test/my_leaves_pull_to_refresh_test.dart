@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:barom_me_app/l10n/app_localizations.dart';
+import 'package:barom_me_app/models/api_response.dart';
 import 'package:barom_me_app/models/leave_entitlement.dart';
 import 'package:barom_me_app/models/leave_request.dart';
 import 'package:barom_me_app/models/leave_type.dart';
@@ -51,6 +52,11 @@ class _FakeLeaveRepository extends LeaveRepository {
   Completer<void>? hold;
   int entitlementCalls = 0;
   int myLeavesCalls = 0;
+  int createCalls = 0;
+
+  /// Answer with the list as it was when the request was sent (a slow
+  /// response that predates a later change), not as it is when it is released.
+  bool snapshotLeaves = false;
 
   _FakeLeaveRepository(this.entitlements);
 
@@ -65,9 +71,11 @@ class _FakeLeaveRepository extends LeaveRepository {
   @override
   Future<PaginatedResponse<LeaveRequest>> getMyLeaves({int page = 1, int perPage = 20}) async {
     myLeavesCalls++;
+    final sent = leaves;
     await _wait();
     if (failLeaves) throw error;
-    return PaginatedResponse(data: leaves, currentPage: 1, lastPage: 1, total: leaves.length, perPage: 20);
+    final data = snapshotLeaves ? sent : leaves;
+    return PaginatedResponse(data: data, currentPage: 1, lastPage: 1, total: data.length, perPage: 20);
   }
 
   @override
@@ -96,6 +104,20 @@ class _FakeLeaveRepository extends LeaveRepository {
 
   @override
   Future<void> cancelLeaveRequest(int id) async {}
+
+  @override
+  Future<ApiResponse<LeaveRequest>> createLeaveRequest({
+    required int leaveTypeId,
+    required String startDate,
+    required String endDate,
+    required String reason,
+    bool halfDay = false,
+    String? halfDaySession,
+    String? contactDuringLeave,
+  }) async {
+    createCalls++;
+    return const ApiResponse(success: true);
+  }
 
   /// What the screen showed last time (restored before loadInitialData()).
   ({
@@ -403,6 +425,36 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('taps and a pull during a failing refresh: one snackbar, not one per tap', (tester) async {
+    final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..failLeaves = true;
+    await pumpScreen(tester, repo);
+    await tester.pumpAndSettle();
+
+    repo.hold = Completer<void>();
+    await tester.tap(find.text('Retry'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.refresh));
+    await tester.pump();
+    await tester.fling(find.byType(ListView).first, const Offset(0, 400), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(repo.myLeavesCalls, 2);
+
+    repo.failEntitlements = true; // balances fail too: still the one refresh, one report
+    repo.hold!.complete();
+    repo.hold = null;
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('leave-list-error')), findsOneWidget);
+    expect(find.textContaining('Could not refresh'), findsOneWidget);
+    // Snackbars queue one after another: nothing may be waiting behind this one.
+    ScaffoldMessenger.of(tester.element(find.byType(MyLeavesScreen))).hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('list fails with a saved empty list: inline error, not "No leave requests yet"', (tester) async {
     final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])
       ..saved = _savedScreen(entitlements: [_annual(entitled: 18, remaining: 12)])
@@ -540,7 +592,7 @@ void main() {
       expect(state.error, contains('No connection'));
     });
 
-    test('a refresh after cancel during a running refresh fetches again afterwards', () async {
+    test('cancel during a running refresh returns once saved, then one more fetch shows it', () async {
       final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..leaves = [_leave(1)];
       final container = containerFor(repo);
       final notifier = container.read(leaveProvider.notifier);
@@ -549,15 +601,136 @@ void main() {
 
       final hold = repo.hold = Completer<void>();
       final pull = notifier.refresh(strict: true); // started before the cancel
-      final cancel = notifier.cancelLeaveRequest(1);
-      await Future<void>.delayed(Duration.zero);
+      var pullDone = false;
+      unawaited(pull.then((_) => pullDone = true));
+      await notifier.cancelLeaveRequest(1); // does not wait for the running refresh
+      expect(pullDone, isFalse);
+
       repo.leaves = [_leave(1, status: 'Cancelled')];
       repo.hold = null;
       hold.complete();
-      await Future.wait([pull, cancel]);
+      await pull;
+      await pumpEventQueue(); // the follow-up refresh
 
       expect(repo.myLeavesCalls, callsBefore + 2);
       expect(container.read(leaveProvider).leaves.single.status, 'Cancelled');
+      expect(container.read(leaveProvider).isLoading, isFalse);
+    });
+
+    test('create during a running refresh returns once saved, then one more fetch shows it', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)]);
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      await notifier.loadInitialData();
+      final callsBefore = repo.myLeavesCalls;
+
+      final hold = repo.hold = Completer<void>();
+      repo.snapshotLeaves = true; // the running refresh answers with the list from before the create
+      final pull = notifier.refresh(strict: true);
+      await notifier.createLeaveRequest(
+        leaveTypeId: 4,
+        startDate: '2026-12-07',
+        endDate: '2026-12-07',
+        reason: 'Flu',
+      );
+      expect(repo.createCalls, 1);
+      expect(container.read(leaveProvider).isSubmitting, isFalse);
+      expect(repo.myLeavesCalls, callsBefore + 1); // no overlapping request
+
+      repo.leaves = [_leave(1)];
+      repo.hold = null;
+      hold.complete();
+      await pull;
+      await pumpEventQueue();
+
+      expect(repo.myLeavesCalls, callsBefore + 2);
+      expect(container.read(leaveProvider).leaves, hasLength(1));
+    });
+
+    test('create and cancel during one running refresh share a single follow-up fetch', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..leaves = [_leave(1)];
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      await notifier.loadInitialData();
+      final callsBefore = repo.myLeavesCalls;
+
+      final hold = repo.hold = Completer<void>();
+      final pull = notifier.refresh(strict: true);
+      await notifier.createLeaveRequest(leaveTypeId: 4, startDate: '2026-12-08', endDate: '2026-12-08', reason: 'x');
+      await notifier.cancelLeaveRequest(1);
+
+      repo.leaves = [_leave(1, status: 'Cancelled'), _leave(2)];
+      repo.hold = null;
+      hold.complete();
+      await pull;
+      await pumpEventQueue();
+
+      expect(repo.myLeavesCalls, callsBefore + 2);
+      expect(container.read(leaveProvider).leaves, hasLength(2));
+    });
+
+    test('a refresh while the initial load is running joins it: one list request', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)]);
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+
+      final hold = repo.hold = Completer<void>();
+      final initial = notifier.loadInitialData();
+      final pull = notifier.refresh(strict: true);
+      expect(repo.myLeavesCalls, 1);
+      expect(container.read(leaveProvider).isLoading, isTrue);
+
+      repo.leaves = [_leave(1)];
+      repo.hold = null;
+      hold.complete();
+      await initial;
+      await pull;
+
+      expect(repo.myLeavesCalls, 1);
+      final state = container.read(leaveProvider);
+      expect(state.leaves, hasLength(1));
+      expect(state.isLoading, isFalse);
+    });
+
+    test('cancel while the initial load is running: the older initial response cannot win', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])
+        ..leaves = [_leave(1)]
+        ..snapshotLeaves = true;
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+
+      final hold = repo.hold = Completer<void>();
+      final initial = notifier.loadInitialData(); // sent while the leave is still pending
+      await notifier.cancelLeaveRequest(1);
+      expect(repo.myLeavesCalls, 1); // queued after the initial load instead of overlapping it
+
+      repo.leaves = [_leave(1, status: 'Cancelled')];
+      repo.hold = null;
+      hold.complete();
+      await initial;
+      await pumpEventQueue();
+
+      expect(repo.myLeavesCalls, 2);
+      expect(container.read(leaveProvider).leaves.single.status, 'Cancelled');
+      expect(container.read(leaveProvider).isLoading, isFalse);
+    });
+
+    test('loadInitialData while a refresh is running joins it', () async {
+      final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)]);
+      final container = containerFor(repo);
+      final notifier = container.read(leaveProvider.notifier);
+      await notifier.loadInitialData();
+      final callsBefore = repo.myLeavesCalls;
+
+      final hold = repo.hold = Completer<void>();
+      final pull = notifier.refresh(strict: true);
+      final initial = notifier.loadInitialData();
+      repo.hold = null;
+      hold.complete();
+      await Future.wait([pull, initial]);
+
+      expect(repo.myLeavesCalls, callsBefore + 1);
+      expect(container.read(leaveProvider).isLoading, isFalse);
     });
 
     test('the list error message survives the start of a refresh', () async {

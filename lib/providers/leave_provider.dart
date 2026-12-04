@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/leave_entitlement.dart';
@@ -102,33 +104,13 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
   /// Each part is settled on its own like [refresh]: a part that fails keeps
   /// its previous (saved) value instead of blanking it, and only a failed list
   /// sets [LeaveState.error].
-  Future<void> loadInitialData() async {
-    state = state.copyWith(isLoading: true, clearError: true);
-
-    // Started together, awaited one by one: none of them can cancel the others.
-    final leavesF = _settle(_repo.getMyLeaves(page: 1));
-    final typesF = _settle(_repo.getLeaveTypes());
-    final statsF = _settle(_repo.getLeaveStats(throwOnError: true));
-    final entitlementsF = _settle(_repo.getLeaveEntitlements(throwOnError: true));
-    final (leaves, leavesError) = await leavesF;
-    final (leaveTypes, _) = await typesF;
-    final (stats, _) = await statsF;
-    final (entitlements, _) = await entitlementsF;
-
-    state = state.copyWith(
-      isLoading: false,
-      leaves: leaves?.data,
-      leaveTypes: leaveTypes,
-      stats: stats,
-      entitlements: entitlements,
-      currentPage: leaves != null ? 1 : null,
-      hasMore: leaves?.hasMore,
-      total: leaves?.total,
-      listFailed: leavesError != null,
-      listError: leavesError?.toString(),
-      clearListError: leavesError == null,
-      error: leavesError?.toString(),
-    );
+  ///
+  /// It shares the single-flight guard of [refresh]: while a load or refresh
+  /// is running it joins that one instead of starting a second set of requests.
+  Future<void> loadInitialData() {
+    final busy = _followUp ?? _running;
+    if (busy != null) return busy;
+    return _start(strict: false, withTypes: true);
   }
 
   Future<void> loadMore() async {
@@ -158,46 +140,62 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
   /// After create / cancel (no one to report it) a stats or balance failure
   /// is silent.
   ///
-  /// Only one refresh runs at a time. A user refresh ([strict]) while one is
-  /// running joins it (same future, and its stats / balance failures are then
-  /// reported too). A refresh after create / cancel waits for the running one
-  /// and then fetches again, so it sees the change.
-  Future<void> refresh({bool strict = false}) async {
-    final running = _refreshing;
-    if (running != null) {
-      if (strict) {
-        _refreshStrict = true;
-        return running;
-      }
-      await running;
-      return refresh(strict: strict);
+  /// Only one load runs at a time ([loadInitialData] included). A user refresh
+  /// ([strict]) while one is running joins it (same future, and its stats /
+  /// balance failures are then reported too). A refresh after create / cancel
+  /// while one is running schedules one follow-up fetch after it, so it sees
+  /// the change; every such caller shares that single follow-up.
+  Future<void> refresh({bool strict = false}) {
+    final running = _running;
+    if (running == null) return _start(strict: strict);
+    if (strict) {
+      _strict = true;
+      return running;
     }
-    _refreshStrict = strict;
+    return _followUp ??= running.then((_) {
+      _followUp = null;
+      return _start(strict: false);
+    });
+  }
+
+  /// Whether a load or refresh is running right now.
+  bool get _busy => _running != null;
+
+  /// The load or refresh in flight.
+  Future<void>? _running;
+
+  /// The one refresh queued after [_running] (create / cancel during a load).
+  Future<void>? _followUp;
+  bool _strict = false;
+
+  Future<void> _start({required bool strict, bool withTypes = false}) {
+    _strict = strict;
     // Cleared before any caller awaiting it resumes.
-    final future = _doRefresh().whenComplete(() => _refreshing = null);
-    _refreshing = future;
+    final future = _load(withTypes: withTypes).whenComplete(() => _running = null);
+    _running = future;
     return future;
   }
 
-  Future<void>? _refreshing;
-  bool _refreshStrict = false;
-
-  Future<void> _doRefresh() async {
+  Future<void> _load({required bool withTypes}) async {
     state = state.copyWith(isLoading: true, clearError: true);
 
     // Started together, awaited one by one: none of them can cancel the others.
     final leavesF = _settle(_repo.getMyLeaves(page: 1));
+    final typesF = withTypes ? _settle(_repo.getLeaveTypes()) : null;
     final statsF = _settle(_repo.getLeaveStats(throwOnError: true));
     final entitlementsF = _settle(_repo.getLeaveEntitlements(throwOnError: true));
     final (leaves, leavesError) = await leavesF;
+    final (leaveTypes, _) = typesF != null ? await typesF : (null, null);
     final (stats, statsError) = await statsF;
     final (entitlements, entitlementsError) = await entitlementsF;
+    if (!mounted) return;
 
-    final error = leavesError ?? (_refreshStrict ? statsError ?? entitlementsError : null);
+    final error = leavesError ?? (_strict ? statsError ?? entitlementsError : null);
 
     state = state.copyWith(
       isLoading: false,
       leaves: leaves?.data,
+      leaveTypes: leaveTypes,
       stats: stats,
       entitlements: entitlements,
       currentPage: leaves != null ? 1 : null,
@@ -239,7 +237,7 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
         contactDuringLeave: contactDuringLeave,
       );
       state = state.copyWith(isSubmitting: false);
-      await refresh();
+      await _refreshAfterChange();
     } catch (e) {
       state = state.copyWith(isSubmitting: false, error: e.toString());
       rethrow;
@@ -251,10 +249,22 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
     try {
       await _repo.cancelLeaveRequest(id);
       state = state.copyWith(isSubmitting: false);
-      await refresh();
+      await _refreshAfterChange();
     } catch (e) {
       state = state.copyWith(isSubmitting: false, error: e.toString());
       rethrow;
+    }
+  }
+
+  /// Show a create / cancel. When nothing is loading, waits for the fresh data
+  /// (one round-trip). When a load is running, the change is already saved on
+  /// the server: queue the follow-up refresh and return without waiting two
+  /// round-trips for it.
+  Future<void> _refreshAfterChange() async {
+    if (_busy) {
+      unawaited(refresh());
+    } else {
+      await refresh();
     }
   }
 }
