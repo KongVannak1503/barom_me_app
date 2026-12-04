@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/leave_entitlement.dart';
 import '../../models/leave_request.dart';
+import '../../models/request_filter.dart';
 import '../../providers/leave_provider.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/status_localizer.dart';
 import 'create_leave_screen.dart';
 import 'leave_detail_screen.dart';
+import '../../widgets/common/request_filter_bar.dart';
 import '../../widgets/common/skeleton.dart';
 
 /// A short message for an error string from the leave provider: no
@@ -43,8 +45,10 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
     });
   }
 
-  /// Something (requests or balances) is on screen.
-  bool _hasData(LeaveState state) => state.leaves.isNotEmpty || state.entitlements.isNotEmpty;
+  /// Something (requests, balances, or an active filter the user must be able
+  /// to clear) is on screen.
+  bool _hasData(LeaveState state) =>
+      state.leaves.isNotEmpty || state.entitlements.isNotEmpty || state.filter.isActive;
 
   /// The full-page error: only when the request list itself failed and
   /// nothing is on screen. A stats or balance failure alone keeps the normal
@@ -201,6 +205,12 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
           _buildBalanceSection(state.entitlements),
           const SizedBox(height: 20),
         ],
+        RequestFilterBar(
+          filter: state.filter,
+          leaveTypes: state.leaveTypes,
+          onChanged: (f) => ref.read(leaveProvider.notifier).setFilter(f),
+        ),
+        const SizedBox(height: 12),
         if (_showsListError(state))
           Center(
             key: const Key('leave-list-error'),
@@ -233,6 +243,16 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
                 ],
               ),
             ),
+          )
+        else if (state.leaves.isEmpty && state.isLoading)
+          const Padding(
+            key: Key('leave-list-loading'),
+            padding: EdgeInsets.only(top: 32),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (state.leaves.isEmpty && state.filter.isActive)
+          RequestFilterEmpty(
+            onClear: () => ref.read(leaveProvider.notifier).setFilter(const RequestFilter()),
           )
         else if (state.leaves.isEmpty)
           Center(

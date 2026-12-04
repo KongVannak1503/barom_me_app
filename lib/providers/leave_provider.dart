@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/leave_entitlement.dart';
 import '../models/leave_request.dart';
 import '../models/leave_type.dart';
+import '../models/request_filter.dart';
 import '../repositories/leave_repository.dart';
 
 final leaveRepositoryProvider = Provider<LeaveRepository>((ref) {
@@ -33,6 +34,10 @@ class LeaveState {
   /// keeps its message while a retry is running.
   final String? listError;
 
+  /// Filters for the request list (sent to the server). Stats and balances
+  /// are never filtered.
+  final RequestFilter filter;
+
   const LeaveState({
     this.isLoading = false,
     this.isSubmitting = false,
@@ -46,6 +51,7 @@ class LeaveState {
     this.total = 0,
     this.listFailed = false,
     this.listError,
+    this.filter = const RequestFilter(),
   });
 
   LeaveState copyWith({
@@ -61,6 +67,7 @@ class LeaveState {
     int? total,
     bool? listFailed,
     String? listError,
+    RequestFilter? filter,
     bool clearError = false,
     bool clearListError = false,
   }) {
@@ -77,6 +84,7 @@ class LeaveState {
       total: total ?? this.total,
       listFailed: listFailed ?? this.listFailed,
       listError: clearListError ? null : listError ?? this.listError,
+      filter: filter ?? this.filter,
     );
   }
 }
@@ -113,12 +121,36 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
     return _start(strict: false, withTypes: true);
   }
 
+  /// Show the request list for [filter]. The list on screen belonged to the
+  /// old filter, so it is cleared and loaded again (through the same
+  /// single-flight guard as [refresh]: a load already running is followed by
+  /// one fetch with the new filter, and its own result is not shown).
+  Future<void> setFilter(RequestFilter filter) {
+    if (filter == state.filter) return Future.value();
+    state = state.copyWith(
+      filter: filter,
+      leaves: const [],
+      currentPage: 1,
+      hasMore: false,
+      total: 0,
+      listFailed: false,
+      clearListError: true,
+    );
+    return refresh();
+  }
+
   Future<void> loadMore() async {
     if (state.isLoading || !state.hasMore) return;
     state = state.copyWith(isLoading: true);
     final nextPage = state.currentPage + 1;
+    final filter = state.filter;
     try {
-      final result = await _repo.getMyLeaves(page: nextPage);
+      final result = await _repo.getMyLeaves(page: nextPage, filter: filter);
+      if (!mounted) return;
+      if (state.filter != filter) {
+        state = state.copyWith(isLoading: false);
+        return;
+      }
       state = state.copyWith(
         isLoading: false,
         leaves: [...state.leaves, ...result.data],
@@ -178,9 +210,10 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
 
   Future<void> _load({required bool withTypes}) async {
     state = state.copyWith(isLoading: true, clearError: true);
+    final filter = state.filter;
 
     // Started together, awaited one by one: none of them can cancel the others.
-    final leavesF = _settle(_repo.getMyLeaves(page: 1));
+    final leavesF = _settle(_repo.getMyLeaves(page: 1, filter: filter));
     final typesF = withTypes ? _settle(_repo.getLeaveTypes()) : null;
     final statsF = _settle(_repo.getLeaveStats(throwOnError: true));
     final entitlementsF = _settle(_repo.getLeaveEntitlements(throwOnError: true));
@@ -189,6 +222,19 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
     final (stats, statsError) = await statsF;
     final (entitlements, entitlementsError) = await entitlementsF;
     if (!mounted) return;
+
+    // The filter changed while this ran: its list is for the old filter and is
+    // not shown (setFilter queued a fetch for the new one). Stats, balances and
+    // types are not filtered and still apply.
+    if (state.filter != filter) {
+      state = state.copyWith(
+        leaveTypes: leaveTypes,
+        stats: stats,
+        entitlements: entitlements,
+        error: _strict ? (statsError ?? entitlementsError)?.toString() : null,
+      );
+      return;
+    }
 
     final error = leavesError ?? (_strict ? statsError ?? entitlementsError : null);
 

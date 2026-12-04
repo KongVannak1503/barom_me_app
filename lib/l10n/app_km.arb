@@ -176,5 +176,13 @@
   "updateLater": "ពេលក្រោយ",
   "updateAskHr": "សូមសួរក្រុម HR ដើម្បីទទួលបានកំណែថ្មីនៃកម្មវិធី។",
   "updateCheckAgain": "ពិនិត្យម្ដងទៀត",
-  "wrongEmailOrPassword": "អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។"
+  "wrongEmailOrPassword": "អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។",
+  "filterAllStatuses": "គ្រប់ស្ថានភាព",
+  "filterAllTypes": "គ្រប់ប្រភេទ",
+  "filterAllDates": "គ្រប់កាលបរិច្ឆេទ",
+  "filterThisMonth": "ខែនេះ",
+  "filterLastMonth": "ខែមុន",
+  "filterCustomRange": "ជ្រើសរើសចន្លោះថ្ងៃ…",
+  "clearFilters": "សម្អាតតម្រង",
+  "noRequestsMatchFilters": "គ្មានសំណើត្រូវនឹងតម្រងទាំងនេះទេ"
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/outside_work_request.dart';
+import '../models/request_filter.dart';
 import '../repositories/outside_work_repository.dart';
 
 final outsideWorkRepositoryProvider = Provider<OutsideWorkRepository>((ref) {
@@ -17,6 +18,9 @@ class OutsideWorkState {
   final bool hasMore;
   final int total;
 
+  /// Filters for the list (sent to the server).
+  final RequestFilter filter;
+
   const OutsideWorkState({
     this.isLoading = false,
     this.isSubmitting = false,
@@ -25,6 +29,7 @@ class OutsideWorkState {
     this.currentPage = 1,
     this.hasMore = false,
     this.total = 0,
+    this.filter = const RequestFilter(),
   });
 
   OutsideWorkState copyWith({
@@ -35,6 +40,7 @@ class OutsideWorkState {
     int? currentPage,
     bool? hasMore,
     int? total,
+    RequestFilter? filter,
     bool clearError = false,
   }) {
     return OutsideWorkState(
@@ -45,6 +51,7 @@ class OutsideWorkState {
       currentPage: currentPage ?? this.currentPage,
       hasMore: hasMore ?? this.hasMore,
       total: total ?? this.total,
+      filter: filter ?? this.filter,
     );
   }
 }
@@ -61,10 +68,17 @@ class OutsideWorkNotifier extends StateNotifier<OutsideWorkState> {
     return OutsideWorkState(requests: saved.data, hasMore: saved.hasMore, total: saved.total);
   }
 
+  /// Bumped by every first-page load: only the newest one is applied, so a
+  /// slow response for an old filter never replaces the current list.
+  int _generation = 0;
+
   Future<void> refresh() async {
+    final generation = ++_generation;
+    final filter = state.filter;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final result = await _repo.getMyRequests(page: 1);
+      final result = await _repo.getMyRequests(page: 1, filter: filter);
+      if (!mounted || generation != _generation) return;
       state = state.copyWith(
         isLoading: false,
         requests: result.data,
@@ -73,16 +87,26 @@ class OutsideWorkNotifier extends StateNotifier<OutsideWorkState> {
         total: result.total,
       );
     } catch (e) {
+      if (!mounted || generation != _generation) return;
       state = state.copyWith(isLoading: false, error: e.toString());
     }
+  }
+
+  /// Show the list for [filter]: the old list is cleared and loaded again.
+  Future<void> setFilter(RequestFilter filter) {
+    if (filter == state.filter) return Future.value();
+    state = state.copyWith(filter: filter, requests: const [], currentPage: 1, hasMore: false, total: 0);
+    return refresh();
   }
 
   Future<void> loadMore() async {
     if (state.isLoading || !state.hasMore) return;
     state = state.copyWith(isLoading: true);
     final nextPage = state.currentPage + 1;
+    final generation = _generation;
     try {
-      final result = await _repo.getMyRequests(page: nextPage);
+      final result = await _repo.getMyRequests(page: nextPage, filter: state.filter);
+      if (!mounted || generation != _generation) return;
       state = state.copyWith(
         isLoading: false,
         requests: [...state.requests, ...result.data],
@@ -91,10 +115,10 @@ class OutsideWorkNotifier extends StateNotifier<OutsideWorkState> {
         total: result.total,
       );
     } catch (e) {
+      if (!mounted || generation != _generation) return;
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
-
   /// Returns whether the request was auto-approved.
   Future<bool> createRequest({
     required String startDate,

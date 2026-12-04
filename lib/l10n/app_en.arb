@@ -177,5 +177,13 @@
   "updateLater": "Later",
   "updateAskHr": "Ask your HR team for the new version of the app.",
   "updateCheckAgain": "Check again",
-  "wrongEmailOrPassword": "Wrong email or password."
+  "wrongEmailOrPassword": "Wrong email or password.",
+  "filterAllStatuses": "All statuses",
+  "filterAllTypes": "All types",
+  "filterAllDates": "All dates",
+  "filterThisMonth": "This month",
+  "filterLastMonth": "Last month",
+  "filterCustomRange": "Custom range…",
+  "clearFilters": "Clear filters",
+  "noRequestsMatchFilters": "No requests match these filters"
 }

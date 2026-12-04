@@ -4,6 +4,7 @@ import '../models/leave_entitlement.dart';
 import '../models/leave_request.dart';
 import '../models/leave_type.dart';
 import '../models/paginated_response.dart';
+import '../models/request_filter.dart';
 import '../services/barom_api.dart';
 import '../services/response_cache.dart';
 
@@ -12,14 +13,20 @@ class LeaveRepository {
 
   LeaveRepository() : _api = BaromApi();
 
-  Future<PaginatedResponse<LeaveRequest>> getMyLeaves({int page = 1, int perPage = 20}) async {
+  Future<PaginatedResponse<LeaveRequest>> getMyLeaves({
+    int page = 1,
+    int perPage = 20,
+    RequestFilter filter = const RequestFilter(),
+  }) async {
     final response = await _api.dio.get('/leave-requests/my-leaves', queryParameters: {
       'page': page,
       'per_page': perPage,
+      ...filter.toQuery(),
     });
     final data = response.data as Map<String, dynamic>;
     final result = _parseMyLeaves(data);
-    if (page == 1) ResponseCache.write(CacheKeys.myLeaves, data);
+    // Only the plain first page is what the screen opens with.
+    if (page == 1 && !filter.isActive) ResponseCache.write(CacheKeys.myLeaves, data);
     return result;
   }
 

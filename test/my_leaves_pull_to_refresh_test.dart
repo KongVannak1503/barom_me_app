@@ -6,6 +6,7 @@ import 'package:barom_me_app/models/leave_entitlement.dart';
 import 'package:barom_me_app/models/leave_request.dart';
 import 'package:barom_me_app/models/leave_type.dart';
 import 'package:barom_me_app/models/paginated_response.dart';
+import 'package:barom_me_app/models/request_filter.dart';
 import 'package:barom_me_app/providers/leave_provider.dart';
 import 'package:barom_me_app/repositories/leave_repository.dart';
 import 'package:barom_me_app/screens/leaves/my_leaves_screen.dart';
@@ -69,7 +70,11 @@ class _FakeLeaveRepository extends LeaveRepository {
   }
 
   @override
-  Future<PaginatedResponse<LeaveRequest>> getMyLeaves({int page = 1, int perPage = 20}) async {
+  Future<PaginatedResponse<LeaveRequest>> getMyLeaves({
+    int page = 1,
+    int perPage = 20,
+    RequestFilter filter = const RequestFilter(),
+  }) async {
     myLeavesCalls++;
     final sent = leaves;
     await _wait();

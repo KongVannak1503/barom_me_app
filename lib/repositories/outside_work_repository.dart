@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../models/outside_work_request.dart';
 import '../models/paginated_response.dart';
+import '../models/request_filter.dart';
 import '../services/barom_api.dart';
 import '../services/response_cache.dart';
 
@@ -19,14 +20,16 @@ class OutsideWorkRepository {
   Future<PaginatedResponse<OutsideWorkRequest>> getMyRequests({
     int page = 1,
     int perPage = 20,
+    RequestFilter filter = const RequestFilter(),
   }) async {
     final response = await _api.dio.get(
       '/my-outside-work-requests',
-      queryParameters: {'page': page, 'per_page': perPage},
+      queryParameters: {'page': page, 'per_page': perPage, ...filter.toQuery()},
     );
     final data = response.data as Map<String, dynamic>;
     final result = _parse(data);
-    if (page == 1) ResponseCache.write(CacheKeys.myOutsideWork, data);
+    // Only the plain first page is what the screen opens with.
+    if (page == 1 && !filter.isActive) ResponseCache.write(CacheKeys.myOutsideWork, data);
     return result;
   }
 

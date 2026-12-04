@@ -1159,6 +1159,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wrong email or password.'**
   String get wrongEmailOrPassword;
+
+  /// No description provided for @filterAllStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get filterAllStatuses;
+
+  /// No description provided for @filterAllTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get filterAllTypes;
+
+  /// No description provided for @filterAllDates.
+  ///
+  /// In en, this message translates to:
+  /// **'All dates'**
+  String get filterAllDates;
+
+  /// No description provided for @filterThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get filterThisMonth;
+
+  /// No description provided for @filterLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get filterLastMonth;
+
+  /// No description provided for @filterCustomRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom range…'**
+  String get filterCustomRange;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// No description provided for @noRequestsMatchFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests match these filters'**
+  String get noRequestsMatchFilters;
 }
 
 class _AppLocalizationsDelegate

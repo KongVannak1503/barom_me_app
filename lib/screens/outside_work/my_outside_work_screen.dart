@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/outside_work_request.dart';
+import '../../models/request_filter.dart';
 import '../../providers/outside_work_provider.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/status_localizer.dart';
+import '../../widgets/common/request_filter_bar.dart';
 import '../../widgets/common/skeleton.dart';
 
 class MyOutsideWorkScreen extends ConsumerStatefulWidget {
@@ -109,12 +111,14 @@ class _MyOutsideWorkScreenState extends ConsumerState<MyOutsideWorkScreen> {
 
   Widget _buildBody(OutsideWorkState state) {
     final l10n = AppLocalizations.of(context)!;
-    if (state.isLoading && state.requests.isEmpty) {
+    final filtering = state.filter.isActive;
+    if (state.isLoading && state.requests.isEmpty && !filtering) {
       // A list so pull-to-refresh still works.
       return ListView(children: const [SkeletonList(count: 6)]);
     }
 
-    if (state.error != null && state.requests.isEmpty) {
+    // With a filter set, errors show below the filter bar so it can be cleared.
+    if (state.error != null && state.requests.isEmpty && !filtering) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -140,7 +144,42 @@ class _MyOutsideWorkScreenState extends ConsumerState<MyOutsideWorkScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
       children: [
-        if (state.requests.isEmpty)
+        RequestFilterBar(
+          filter: state.filter,
+          onChanged: (f) => ref.read(outsideWorkProvider.notifier).setFilter(f),
+        ),
+        const SizedBox(height: 12),
+        if (state.requests.isEmpty && state.isLoading)
+          const Padding(
+            key: Key('outside-work-list-loading'),
+            padding: EdgeInsets.only(top: 32),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (state.requests.isEmpty && state.error != null)
+          Center(
+            key: const Key('outside-work-list-error'),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 32),
+              child: Column(
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
+                  const SizedBox(height: 16),
+                  Text(
+                    state.error!.replaceFirst('Exception: ', ''),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
+                ],
+              ),
+            ),
+          )
+        else if (state.requests.isEmpty && filtering)
+          RequestFilterEmpty(
+            onClear: () => ref.read(outsideWorkProvider.notifier).setFilter(const RequestFilter()),
+          )
+        else if (state.requests.isEmpty)
           Center(
             child: Padding(
               padding: const EdgeInsets.only(top: 48),

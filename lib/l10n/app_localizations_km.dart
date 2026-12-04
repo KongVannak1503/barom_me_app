@@ -572,4 +572,28 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get wrongEmailOrPassword => 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។';
+
+  @override
+  String get filterAllStatuses => 'គ្រប់ស្ថានភាព';
+
+  @override
+  String get filterAllTypes => 'គ្រប់ប្រភេទ';
+
+  @override
+  String get filterAllDates => 'គ្រប់កាលបរិច្ឆេទ';
+
+  @override
+  String get filterThisMonth => 'ខែនេះ';
+
+  @override
+  String get filterLastMonth => 'ខែមុន';
+
+  @override
+  String get filterCustomRange => 'ជ្រើសរើសចន្លោះថ្ងៃ…';
+
+  @override
+  String get clearFilters => 'សម្អាតតម្រង';
+
+  @override
+  String get noRequestsMatchFilters => 'គ្មានសំណើត្រូវនឹងតម្រងទាំងនេះទេ';
 }

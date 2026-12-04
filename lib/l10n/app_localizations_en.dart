@@ -566,4 +566,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wrongEmailOrPassword => 'Wrong email or password.';
+
+  @override
+  String get filterAllStatuses => 'All statuses';
+
+  @override
+  String get filterAllTypes => 'All types';
+
+  @override
+  String get filterAllDates => 'All dates';
+
+  @override
+  String get filterThisMonth => 'This month';
+
+  @override
+  String get filterLastMonth => 'Last month';
+
+  @override
+  String get filterCustomRange => 'Custom range…';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get noRequestsMatchFilters => 'No requests match these filters';
 }
