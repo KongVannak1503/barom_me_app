@@ -133,6 +133,7 @@ class LeaveRepository {
         ResponseCache.write(CacheKeys.leaveStats, stats);
         return stats;
       }
+      if (throwOnError) throw Exception('Unexpected response');
       return {};
     } on DioException catch (e) {
       if (throwOnError) throw Exception(_extractError(e));
@@ -150,7 +151,8 @@ class LeaveRepository {
   /// list (pull-to-refresh keeps the balances on screen rather than blanking them).
   /// A response that cannot be parsed counts as a failed request, so it never
   /// takes the rest of the screen down with it. A 404 (older backend without
-  /// the endpoint) is an empty list, never an error.
+  /// the endpoint) is an empty list, never an error; so is a 403 (the company
+  /// has the leaves module disabled, while the request list is not gated).
   Future<List<LeaveEntitlement>> getLeaveEntitlements({bool throwOnError = false}) async {
     try {
       final response = await _api.dio.get('/leave-entitlements/my', queryParameters: {
@@ -163,7 +165,9 @@ class LeaveRepository {
     } on DioException catch (e) {
       // A backend without /leave-entitlements/my routes it to show(): 404.
       // That means "no balances to show", not a failure.
-      if (e.response?.statusCode == 404) return [];
+      // A 403 is the leaves module being disabled for the company: no balances.
+      final status = e.response?.statusCode;
+      if (status == 404 || status == 403) return [];
       if (throwOnError) throw Exception(_extractError(e));
       return [];
     } catch (e) {

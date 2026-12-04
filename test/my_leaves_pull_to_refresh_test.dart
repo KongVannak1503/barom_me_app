@@ -329,6 +329,71 @@ void main() {
     expect(find.byKey(const Key('leave-balance-section')), findsOneWidget);
   });
 
+  testWidgets('list fails, balances load, nothing saved: inline error + Retry under the balances',
+      (tester) async {
+    final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])..failLeaves = true;
+    await pumpScreen(tester, repo);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('leave-balance-section')), findsOneWidget);
+    expect(find.byKey(const Key('leave-list-error')), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('No connection'), findsOneWidget);
+    expect(find.text('No leave requests yet'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
+
+    // Retry re-fetches; still failing keeps the inline error (plus the usual snackbar).
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(repo.myLeavesCalls, 2);
+    expect(find.byKey(const Key('leave-list-error')), findsOneWidget);
+    expect(find.textContaining('Could not refresh'), findsOneWidget);
+    ScaffoldMessenger.of(tester.element(find.byType(MyLeavesScreen))).clearSnackBars();
+    await tester.pumpAndSettle();
+
+    // Retry once the server is back: the list shows, the error goes.
+    repo.failLeaves = false;
+    repo.leaves = [_leave(1)];
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(repo.myLeavesCalls, 3);
+    expect(find.byKey(const Key('leave-list-error')), findsNothing);
+    expect(find.text('Sick Leave'), findsOneWidget);
+    expect(find.byKey(const Key('leave-balance-section')), findsOneWidget);
+  });
+
+  testWidgets('list fails with a saved empty list: inline error, not "No leave requests yet"', (tester) async {
+    final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12)])
+      ..saved = _savedScreen(entitlements: [_annual(entitled: 18, remaining: 12)])
+      ..failLeaves = true;
+    await pumpScreen(tester, repo);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('leave-list-error')), findsOneWidget);
+    expect(find.text('No leave requests yet'), findsNothing);
+  });
+
+  testWidgets('a non-hex leave type colour falls back instead of throwing', (tester) async {
+    final repo = _FakeLeaveRepository([
+      LeaveEntitlement(
+        id: 1,
+        employeeId: 7,
+        leaveTypeId: 3,
+        year: 2026,
+        entitledDays: 18,
+        usedDays: 0,
+        remainingDays: 18,
+        leaveTypeName: 'Annual Leave',
+        leaveTypeColor: '#zzzzzz',
+      ),
+    ]);
+    await pumpScreen(tester, repo);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Annual Leave'), findsOneWidget);
+  });
+
   group('LeaveNotifier.refresh', () {
     ProviderContainer containerFor(_FakeLeaveRepository repo) {
       final container = ProviderContainer(overrides: [leaveRepositoryProvider.overrideWithValue(repo)]);
@@ -482,6 +547,12 @@ void main() {
       expect(result.single.leaveTypeName, 'Annual Leave');
     });
 
+    test('stats with success != true: empty on first load, throws on refresh', () async {
+      body = {'success': false, 'data': null};
+      expect(await LeaveRepository().getLeaveStats(), isEmpty);
+      await expectLater(LeaveRepository().getLeaveStats(throwOnError: true), throwsException);
+    });
+
     test('an unparseable response: empty on first load, throws on refresh', () async {
       body = {'success': true, 'data': 'unexpected'};
       expect(await LeaveRepository().getLeaveEntitlements(), isEmpty);
@@ -539,6 +610,13 @@ void main() {
 
     test('a 404 is an empty list, even on refresh', () async {
       status = 404;
+      final repo = LeaveRepository();
+      expect(await repo.getLeaveEntitlements(), isEmpty);
+      expect(await repo.getLeaveEntitlements(throwOnError: true), isEmpty);
+    });
+
+    test('a 403 (leaves module disabled) is an empty list, even on refresh', () async {
+      status = 403;
       final repo = LeaveRepository();
       expect(await repo.getLeaveEntitlements(), isEmpty);
       expect(await repo.getLeaveEntitlements(throwOnError: true), isEmpty);

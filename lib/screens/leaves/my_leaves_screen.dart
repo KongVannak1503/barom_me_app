@@ -51,6 +51,10 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
   /// view ("No leave requests yet") and is reported in a snackbar.
   bool _showsErrorView(LeaveState state) => state.error != null && state.listFailed && !_hasData(state);
 
+  /// The request list failed and there is no list to show, but balances are
+  /// on screen: an inline error with Retry replaces "No leave requests yet".
+  bool _showsListError(LeaveState state) => state.listFailed && state.leaves.isEmpty && !_showsErrorView(state);
+
   /// Re-fetch from the server. The indicator stays until this completes; on
   /// failure what is on screen stays and the error is shown in a snackbar (when
   /// the error view is shown, it shows the error instead).
@@ -190,7 +194,27 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
           _buildBalanceSection(state.entitlements),
           const SizedBox(height: 20),
         ],
-        if (state.leaves.isEmpty)
+        if (_showsListError(state))
+          Center(
+            key: const Key('leave-list-error'),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 32),
+              child: Column(
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
+                  const SizedBox(height: 16),
+                  Text(
+                    state.error != null ? friendlyLeaveError(state.error!, l10n) : l10n.somethingWentWrong,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
+                ],
+              ),
+            ),
+          )
+        else if (state.leaves.isEmpty)
           Center(
             child: Padding(
               padding: const EdgeInsets.only(top: 48),
@@ -459,6 +483,7 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
     if (hex == null || hex.isEmpty) return null;
     final c = hex.replaceFirst('#', '');
     if (c.length != 6) return null;
-    return Color(int.parse('FF$c', radix: 16));
+    final value = int.tryParse('FF$c', radix: 16);
+    return value == null ? null : Color(value);
   }
 }
