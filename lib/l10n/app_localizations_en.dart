@@ -590,4 +590,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noRequestsMatchFilters => 'No requests match these filters';
+
+  @override
+  String get changePasswordUnavailable =>
+      'Changing your password is not available yet. Please try again later.';
 }

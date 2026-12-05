@@ -184,5 +184,6 @@
   "filterLastMonth": "ខែមុន",
   "filterCustomRange": "ជ្រើសរើសចន្លោះថ្ងៃ…",
   "clearFilters": "សម្អាតតម្រង",
-  "noRequestsMatchFilters": "គ្មានសំណើត្រូវនឹងតម្រងទាំងនេះទេ"
+  "noRequestsMatchFilters": "គ្មានសំណើត្រូវនឹងតម្រងទាំងនេះទេ",
+  "changePasswordUnavailable": "មិនទាន់អាចប្ដូរពាក្យសម្ងាត់បាននៅឡើយទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។"
 }

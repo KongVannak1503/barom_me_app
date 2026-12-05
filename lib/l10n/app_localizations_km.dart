@@ -596,4 +596,8 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get noRequestsMatchFilters => 'គ្មានសំណើត្រូវនឹងតម្រងទាំងនេះទេ';
+
+  @override
+  String get changePasswordUnavailable =>
+      'មិនទាន់អាចប្ដូរពាក្យសម្ងាត់បាននៅឡើយទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។';
 }
