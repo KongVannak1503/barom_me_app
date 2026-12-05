@@ -31,7 +31,7 @@ class ApiConstants {
       case ApiFlavor.stage:
         return 'https://stage.barom.me/api/v1';
       case ApiFlavor.production:
-        return 'https://barom.me/api/v1';
+        return 'https://stage.barom.me/api/v1';
     }
   }
 
@@ -42,7 +42,7 @@ class ApiConstants {
       case ApiFlavor.stage:
         return 'https://staging-api.barom.me/storage';
       case ApiFlavor.production:
-        return 'https://barom.me/storage';
+        return 'https://stage.barom.me/storage';
     }
   }
 
