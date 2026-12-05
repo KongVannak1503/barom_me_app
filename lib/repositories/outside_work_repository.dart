@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
 import '../models/outside_work_request.dart';
 import '../models/paginated_response.dart';
+import '../models/request_filter.dart';
 import '../services/barom_api.dart';
+import '../services/response_cache.dart';
 
 class CreateOutsideWorkResult {
   final OutsideWorkRequest? request;
@@ -18,16 +20,34 @@ class OutsideWorkRepository {
   Future<PaginatedResponse<OutsideWorkRequest>> getMyRequests({
     int page = 1,
     int perPage = 20,
+    RequestFilter filter = const RequestFilter(),
   }) async {
     final response = await _api.dio.get(
       '/my-outside-work-requests',
-      queryParameters: {'page': page, 'per_page': perPage},
+      queryParameters: {'page': page, 'per_page': perPage, ...filter.toQuery()},
     );
-    return PaginatedResponse.fromJson(
-      response.data as Map<String, dynamic>,
-      (item) => OutsideWorkRequest.fromJson(item as Map<String, dynamic>),
-    );
+    final data = response.data as Map<String, dynamic>;
+    final result = _parse(data);
+    // Only the plain first page is what the screen opens with.
+    if (page == 1 && !filter.isActive) ResponseCache.write(CacheKeys.myOutsideWork, data);
+    return result;
   }
+
+  /// The first page saved from the last visit; null if none.
+  PaginatedResponse<OutsideWorkRequest>? peekMyRequests() {
+    final saved = ResponseCache.read(CacheKeys.myOutsideWork);
+    if (saved is! Map<String, dynamic>) return null;
+    try {
+      return _parse(saved);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  PaginatedResponse<OutsideWorkRequest> _parse(Map<String, dynamic> data) => PaginatedResponse.fromJson(
+        data,
+        (item) => OutsideWorkRequest.fromJson(item as Map<String, dynamic>),
+      );
 
   Future<CreateOutsideWorkResult> createRequest({
     required String startDate,

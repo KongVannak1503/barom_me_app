@@ -6,6 +6,7 @@ import '../../models/attendance_record.dart';
 import '../../models/attendance_screen_template.dart';
 import '../../providers/attendance_provider.dart';
 import '../../providers/attendance_template_provider.dart';
+import '../../providers/show_today_location_provider.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/date_formatter.dart';
 import '../../utils/location_helper.dart';
@@ -17,6 +18,7 @@ import '../../widgets/attendance/profile_header_card.dart';
 import '../../widgets/attendance/session_punch_list.dart';
 import '../../widgets/attendance/session_selector.dart';
 import '../../widgets/attendance/status_card.dart';
+import '../../widgets/common/skeleton.dart';
 
 class MyAttendanceScreen extends ConsumerStatefulWidget {
   const MyAttendanceScreen({super.key});
@@ -44,9 +46,15 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
   Future<void> _loadData() async {
     setState(() => _isSyncing = true);
     try {
-      _refreshLocation();
-      await ref.read(attendanceStatusProvider.notifier).refresh();
-      await ref.read(attendanceHistoryProvider.notifier).refresh();
+      // The phone's position is only fetched for the map; check-in gets its own.
+      if (ref.read(showTodayLocationProvider)) _refreshLocation();
+      // Status and history load side by side. On a first open the history list
+      // is already loading by itself, so it is not asked for twice.
+      final history = ref.read(attendanceHistoryProvider);
+      await Future.wait([
+        ref.read(attendanceStatusProvider.notifier).refresh(),
+        if (!history.isLoading || history.hasValue) ref.read(attendanceHistoryProvider.notifier).refresh(),
+      ]);
     } finally {
       if (mounted) setState(() => _isSyncing = false);
     }
@@ -184,11 +192,16 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
     final isSessionOut = record?.isSessionCheckedOut(_selectedSession) ?? false;
     final l10n = AppLocalizations.of(context)!;
 
-    final statusWidget = StatusCard(
-      record: record,
-      sessions: sessions,
-      compact: template == AttendanceScreenTemplate.compact,
-    );
+    final statusWidget = statusState.initialLoading
+        ? const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: SkeletonShimmer(child: SkeletonBox(height: 96, radius: 12)),
+          )
+        : StatusCard(
+            record: record,
+            sessions: sessions,
+            compact: template == AttendanceScreenTemplate.compact,
+          );
     final sessionWidget = SessionSelector(
       selectedSession: _selectedSession,
       detectedSession: detectedSession,
@@ -202,11 +215,7 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
     final clockWidget = statusState.initialLoading
         ? const Padding(
             padding: EdgeInsets.symmetric(horizontal: 40, vertical: 8),
-            child: SizedBox(
-              width: double.infinity,
-              height: 72,
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            child: SkeletonShimmer(child: SkeletonBox(height: 72, radius: 36)),
           )
         : ClockButton(
             session: _selectedSession,
@@ -299,18 +308,13 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
           ),
         ),
         historyAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const SkeletonList(count: 4, card: false, padding: EdgeInsets.zero),
           error: (err, _) => HistoryList(error: err.toString()),
           data: (state) => HistoryList(
             history: state,
             onLoadMore: () => ref.read(attendanceHistoryProvider.notifier).loadMore(),
           ),
         ),
-        if (statusState.isLoading)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
-          ),
         const SizedBox(height: 32),
       ],
     );
@@ -320,6 +324,11 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
       loading: statusState.initialLoading,
     );
 
+    final showLocation = ref.watch(showTodayLocationProvider);
+    // Switched back on in Settings: find the phone for the map again.
+    ref.listen<bool>(showTodayLocationProvider, (was, show) {
+      if (show && was == false) _refreshLocation();
+    });
     final List<Widget> blocks;
     switch (template) {
       case AttendanceScreenTemplate.sessions:
@@ -330,11 +339,13 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
             record: record,
             sessions: sessions,
             isLoading: statusState.isClockingIn,
-            isSyncing: _isSyncing || statusState.initialLoading,
+            // Skeleton only before anything is known; with saved data the
+            // sessions show at once and update when the refresh lands.
+            isSyncing: statusState.initialLoading,
             onPunch: (session, {required isOut}) => _handlePunch(session: session, isOut: isOut),
           ),
           errorWidget,
-          locationWidget,
+          if (showLocation) locationWidget,
           historyWidget,
         ];
       case AttendanceScreenTemplate.punchFirst:
@@ -345,7 +356,7 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
           errorWidget,
           statusWidget,
           sessionWidget,
-          locationWidget,
+          if (showLocation) locationWidget,
           historyWidget,
         ];
       case AttendanceScreenTemplate.compact:
@@ -357,7 +368,7 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
           sessionWidget,
           clockWidget,
           errorWidget,
-          locationWidget,
+          if (showLocation) locationWidget,
           historyWidget,
         ];
     }

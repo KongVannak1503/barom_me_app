@@ -9,9 +9,15 @@ class ApiConstants {
 
   static void setFlavor(ApiFlavor flavor) => _flavor = flavor;
 
+  static ApiFlavor get flavor => _flavor;
+
   // Overridable at build time: flutter run --dart-define=API_HOST=192.168.1.10
   // so a physical phone can reach the dev backend on your LAN.
   static const String _overrideHost = String.fromEnvironment('API_HOST');
+
+  // The dev API port (docker compose serves the backend on 8000).
+  // Override with --dart-define=API_PORT=8001 if yours differs.
+  static const String _devPort = String.fromEnvironment('API_PORT', defaultValue: '8000');
 
   static String get _devHost {
     if (_overrideHost.isNotEmpty) return _overrideHost;
@@ -21,22 +27,22 @@ class ApiConstants {
   static String get baseUrl {
     switch (_flavor) {
       case ApiFlavor.dev:
-        return 'http://$_devHost:8001/api/v1';
+        return 'http://$_devHost:$_devPort/api/v1';
       case ApiFlavor.stage:
         return 'https://stage.barom.me/api/v1';
       case ApiFlavor.production:
-        return 'https://barom.me/api/v1';
+        return 'https://stage.barom.me/api/v1';
     }
   }
 
   static String get storageBaseUrl {
     switch (_flavor) {
       case ApiFlavor.dev:
-        return 'http://$_devHost:8001/storage';
+        return 'http://$_devHost:$_devPort/storage';
       case ApiFlavor.stage:
         return 'https://staging-api.barom.me/storage';
       case ApiFlavor.production:
-        return 'https://barom.me/storage';
+        return 'https://stage.barom.me/storage';
     }
   }
 

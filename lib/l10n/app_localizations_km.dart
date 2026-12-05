@@ -269,6 +269,12 @@ class AppLocalizationsKm extends AppLocalizations {
   String get todaysLocation => 'ទីតាំងថ្ងៃនេះ';
 
   @override
+  String get showTodaysLocation => 'បង្ហាញទីតាំងថ្ងៃនេះ';
+
+  @override
+  String get showTodaysLocationSubtitle => 'ផែនទីនៅលើអេក្រង់វត្តមាន';
+
+  @override
   String get history => 'ប្រវត្តិ';
 
   @override
@@ -288,6 +294,18 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get tapPlusToCreateOne => 'ចុច + ដើម្បីបង្កើតសំណើ';
+
+  @override
+  String get leaveBalance => 'សមតុល្យច្បាប់';
+
+  @override
+  String get entitled => 'សិទ្ធិ';
+
+  @override
+  String get remaining => 'នៅសល់';
+
+  @override
+  String get failedToRefresh => 'មិនអាចផ្ទុកឡើងវិញបានទេ';
 
   @override
   String get cancelLeave => 'បោះបង់ច្បាប់';
@@ -475,4 +493,107 @@ class AppLocalizationsKm extends AppLocalizations {
   @override
   String get outsideWorkHint =>
       'នៅពេលបានអនុម័ត អ្នកអាចចុះវត្តមានចូល និងចេញនៅក្រៅទីតាំងសាខាបាន។';
+
+  @override
+  String get changePassword => 'ប្ដូរពាក្យសម្ងាត់';
+
+  @override
+  String get changePasswordSubtitle =>
+      'ប្ដូរពាក្យសម្ងាត់ដែលអ្នកប្រើសម្រាប់ចូលគណនី';
+
+  @override
+  String get currentPassword => 'ពាក្យសម្ងាត់បច្ចុប្បន្ន';
+
+  @override
+  String get newPassword => 'ពាក្យសម្ងាត់ថ្មី';
+
+  @override
+  String get confirmNewPassword => 'បញ្ជាក់ពាក្យសម្ងាត់ថ្មី';
+
+  @override
+  String get passwordRulesHint =>
+      'យ៉ាងតិច ៨ តួអក្សរ និងខុសពីពាក្យសម្ងាត់បច្ចុប្បន្ន។';
+
+  @override
+  String get fillAllPasswordFields => 'សូមបំពេញទាំងបីប្រអប់។';
+
+  @override
+  String get passwordTooShort => 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៨ តួអក្សរ។';
+
+  @override
+  String get passwordsDoNotMatch => 'ពាក្យសម្ងាត់ថ្មីទាំងពីរមិនដូចគ្នាទេ។';
+
+  @override
+  String get passwordMustBeDifferent =>
+      'ពាក្យសម្ងាត់ថ្មីត្រូវខុសពីពាក្យសម្ងាត់បច្ចុប្បន្ន។';
+
+  @override
+  String get currentPasswordIncorrect =>
+      'ពាក្យសម្ងាត់បច្ចុប្បន្នមិនត្រឹមត្រូវទេ។';
+
+  @override
+  String get passwordChanged =>
+      'បានប្ដូរពាក្យសម្ងាត់។ ឧបករណ៍ផ្សេងទៀតត្រូវបានចាកចេញ។';
+
+  @override
+  String get tooManyAttemptsTryLater =>
+      'ព្យាយាមច្រើនដងពេក។ សូមរង់ចាំមួយនាទី រួចព្យាយាមម្ដងទៀត។';
+
+  @override
+  String get checkConnectionTryAgain =>
+      'មិនអាចភ្ជាប់ទៅម៉ាស៊ីនមេបានទេ។ សូមពិនិត្យការតភ្ជាប់ រួចព្យាយាមម្ដងទៀត។';
+
+  @override
+  String get showPasswords => 'បង្ហាញពាក្យសម្ងាត់';
+
+  @override
+  String get updateRequiredTitle => 'ត្រូវធ្វើបច្ចុប្បន្នភាព';
+
+  @override
+  String get updateRequiredBody =>
+      'កំណែកម្មវិធីនេះលែងគាំទ្រហើយ។ សូមដំឡើងកំណែថ្មី ដើម្បីបន្តប្រើប្រាស់។';
+
+  @override
+  String get updateNow => 'ធ្វើបច្ចុប្បន្នភាពឥឡូវ';
+
+  @override
+  String updateAvailable(String version) {
+    return 'មានកំណែថ្មី ($version)។';
+  }
+
+  @override
+  String get updateLater => 'ពេលក្រោយ';
+
+  @override
+  String get updateAskHr => 'សូមសួរក្រុម HR ដើម្បីទទួលបានកំណែថ្មីនៃកម្មវិធី។';
+
+  @override
+  String get updateCheckAgain => 'ពិនិត្យម្ដងទៀត';
+
+  @override
+  String get wrongEmailOrPassword => 'អ៊ីមែល ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ។';
+
+  @override
+  String get filterAllStatuses => 'គ្រប់ស្ថានភាព';
+
+  @override
+  String get filterAllTypes => 'គ្រប់ប្រភេទ';
+
+  @override
+  String get filterAllDates => 'គ្រប់កាលបរិច្ឆេទ';
+
+  @override
+  String get filterThisMonth => 'ខែនេះ';
+
+  @override
+  String get filterLastMonth => 'ខែមុន';
+
+  @override
+  String get filterCustomRange => 'ជ្រើសរើសចន្លោះថ្ងៃ…';
+
+  @override
+  String get clearFilters => 'សម្អាតតម្រង';
+
+  @override
+  String get noRequestsMatchFilters => 'គ្មានសំណើត្រូវនឹងតម្រងទាំងនេះទេ';
 }

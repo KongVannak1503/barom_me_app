@@ -264,6 +264,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get todaysLocation => 'Today\'s Location';
 
   @override
+  String get showTodaysLocation => 'Show today\'s location';
+
+  @override
+  String get showTodaysLocationSubtitle => 'Map on the attendance screen';
+
+  @override
   String get history => 'History';
 
   @override
@@ -283,6 +289,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tapPlusToCreateOne => 'Tap + to create one';
+
+  @override
+  String get leaveBalance => 'Leave balance';
+
+  @override
+  String get entitled => 'Entitled';
+
+  @override
+  String get remaining => 'Remaining';
+
+  @override
+  String get failedToRefresh => 'Could not refresh';
 
   @override
   String get cancelLeave => 'Cancel Leave';
@@ -470,4 +488,106 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get outsideWorkHint =>
       'While approved, you can clock in and out outside your branch location.';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get changePasswordSubtitle => 'Update the password you use to sign in';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmNewPassword => 'Confirm new password';
+
+  @override
+  String get passwordRulesHint =>
+      'At least 8 characters, different from your current password.';
+
+  @override
+  String get fillAllPasswordFields => 'Please fill in all three fields.';
+
+  @override
+  String get passwordTooShort =>
+      'The new password must be at least 8 characters.';
+
+  @override
+  String get passwordsDoNotMatch => 'The new passwords do not match.';
+
+  @override
+  String get passwordMustBeDifferent =>
+      'The new password must be different from the current one.';
+
+  @override
+  String get currentPasswordIncorrect => 'Your current password is incorrect.';
+
+  @override
+  String get passwordChanged =>
+      'Password changed. Other devices have been signed out.';
+
+  @override
+  String get tooManyAttemptsTryLater =>
+      'Too many attempts. Please wait a minute and try again.';
+
+  @override
+  String get checkConnectionTryAgain =>
+      'Could not reach the server. Check your connection and try again.';
+
+  @override
+  String get showPasswords => 'Show passwords';
+
+  @override
+  String get updateRequiredTitle => 'Update required';
+
+  @override
+  String get updateRequiredBody =>
+      'This version of the app is no longer supported. Install the new version to keep using it.';
+
+  @override
+  String get updateNow => 'Update now';
+
+  @override
+  String updateAvailable(String version) {
+    return 'A new version ($version) is available.';
+  }
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateAskHr => 'Ask your HR team for the new version of the app.';
+
+  @override
+  String get updateCheckAgain => 'Check again';
+
+  @override
+  String get wrongEmailOrPassword => 'Wrong email or password.';
+
+  @override
+  String get filterAllStatuses => 'All statuses';
+
+  @override
+  String get filterAllTypes => 'All types';
+
+  @override
+  String get filterAllDates => 'All dates';
+
+  @override
+  String get filterThisMonth => 'This month';
+
+  @override
+  String get filterLastMonth => 'Last month';
+
+  @override
+  String get filterCustomRange => 'Custom range…';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get noRequestsMatchFilters => 'No requests match these filters';
 }

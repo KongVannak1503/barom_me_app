@@ -584,6 +584,18 @@ abstract class AppLocalizations {
   /// **'Today\'s Location'**
   String get todaysLocation;
 
+  /// No description provided for @showTodaysLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Show today\'s location'**
+  String get showTodaysLocation;
+
+  /// No description provided for @showTodaysLocationSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Map on the attendance screen'**
+  String get showTodaysLocationSubtitle;
+
   /// No description provided for @history.
   ///
   /// In en, this message translates to:
@@ -625,6 +637,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap + to create one'**
   String get tapPlusToCreateOne;
+
+  /// No description provided for @leaveBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave balance'**
+  String get leaveBalance;
+
+  /// No description provided for @entitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Entitled'**
+  String get entitled;
+
+  /// No description provided for @remaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get remaining;
+
+  /// No description provided for @failedToRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not refresh'**
+  String get failedToRefresh;
 
   /// No description provided for @cancelLeave.
   ///
@@ -985,6 +1021,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'While approved, you can clock in and out outside your branch location.'**
   String get outsideWorkHint;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePassword;
+
+  /// No description provided for @changePasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update the password you use to sign in'**
+  String get changePasswordSubtitle;
+
+  /// No description provided for @currentPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get currentPassword;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @confirmNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new password'**
+  String get confirmNewPassword;
+
+  /// No description provided for @passwordRulesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters, different from your current password.'**
+  String get passwordRulesHint;
+
+  /// No description provided for @fillAllPasswordFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Please fill in all three fields.'**
+  String get fillAllPasswordFields;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The new password must be at least 8 characters.'**
+  String get passwordTooShort;
+
+  /// No description provided for @passwordsDoNotMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The new passwords do not match.'**
+  String get passwordsDoNotMatch;
+
+  /// No description provided for @passwordMustBeDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'The new password must be different from the current one.'**
+  String get passwordMustBeDifferent;
+
+  /// No description provided for @currentPasswordIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current password is incorrect.'**
+  String get currentPasswordIncorrect;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. Other devices have been signed out.'**
+  String get passwordChanged;
+
+  /// No description provided for @tooManyAttemptsTryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a minute and try again.'**
+  String get tooManyAttemptsTryLater;
+
+  /// No description provided for @checkConnectionTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server. Check your connection and try again.'**
+  String get checkConnectionTryAgain;
+
+  /// No description provided for @showPasswords.
+  ///
+  /// In en, this message translates to:
+  /// **'Show passwords'**
+  String get showPasswords;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app is no longer supported. Install the new version to keep using it.'**
+  String get updateRequiredBody;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updateNow;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version ({version}) is available.'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLater;
+
+  /// No description provided for @updateAskHr.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your HR team for the new version of the app.'**
+  String get updateAskHr;
+
+  /// No description provided for @updateCheckAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get updateCheckAgain;
+
+  /// No description provided for @wrongEmailOrPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password.'**
+  String get wrongEmailOrPassword;
+
+  /// No description provided for @filterAllStatuses.
+  ///
+  /// In en, this message translates to:
+  /// **'All statuses'**
+  String get filterAllStatuses;
+
+  /// No description provided for @filterAllTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get filterAllTypes;
+
+  /// No description provided for @filterAllDates.
+  ///
+  /// In en, this message translates to:
+  /// **'All dates'**
+  String get filterAllDates;
+
+  /// No description provided for @filterThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get filterThisMonth;
+
+  /// No description provided for @filterLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get filterLastMonth;
+
+  /// No description provided for @filterCustomRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom range…'**
+  String get filterCustomRange;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// No description provided for @noRequestsMatchFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests match these filters'**
+  String get noRequestsMatchFilters;
 }
 
 class _AppLocalizationsDelegate

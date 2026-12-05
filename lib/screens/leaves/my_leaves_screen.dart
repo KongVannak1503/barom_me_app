@@ -1,12 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/leave_entitlement.dart';
 import '../../models/leave_request.dart';
+import '../../models/request_filter.dart';
 import '../../providers/leave_provider.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/status_localizer.dart';
 import 'create_leave_screen.dart';
 import 'leave_detail_screen.dart';
+import '../../widgets/common/request_filter_bar.dart';
+import '../../widgets/common/skeleton.dart';
+
+/// A short message for an error string from the leave provider: no
+/// "Exception: " prefix, and no raw Dio / Dart error text (falls back to the
+/// localized connection or generic message when the server sent none).
+String friendlyLeaveError(String raw, AppLocalizations l10n) {
+  final text = raw.replaceFirst('Exception: ', '').trim();
+  if (text.startsWith('DioException')) {
+    final lower = text.toLowerCase();
+    return lower.contains('timeout') || lower.contains('connection')
+        ? l10n.checkConnectionTryAgain
+        : l10n.somethingWentWrong;
+  }
+  if (text.isEmpty || text == 'Unexpected response' || text.contains('is not a subtype of')) {
+    return l10n.somethingWentWrong;
+  }
+  return text;
+}
 
 class MyLeavesScreen extends ConsumerStatefulWidget {
   const MyLeavesScreen({super.key});
@@ -24,8 +45,41 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
     });
   }
 
-  Future<void> _refresh() async {
-    await ref.read(leaveProvider.notifier).refresh();
+  /// Something (requests, balances, or an active filter the user must be able
+  /// to clear) is on screen.
+  bool _hasData(LeaveState state) =>
+      state.leaves.isNotEmpty || state.entitlements.isNotEmpty || state.filter.isActive;
+
+  /// The full-page error: only when the request list itself failed and
+  /// nothing is on screen. A stats or balance failure alone keeps the normal
+  /// view ("No leave requests yet") and is reported in a snackbar.
+  bool _showsErrorView(LeaveState state) => state.error != null && state.listFailed && !_hasData(state);
+
+  /// The request list failed and there is no list to show, but balances are
+  /// on screen: an inline error with Retry replaces "No leave requests yet".
+  bool _showsListError(LeaveState state) => state.listFailed && state.leaves.isEmpty && !_showsErrorView(state);
+
+  /// Re-fetch from the server. The indicator stays until this completes; on
+  /// failure what is on screen stays and the error is shown in a snackbar (when
+  /// the error view is shown, it shows the error instead).
+  ///
+  /// The pull, the app-bar button and Retry share one call while it runs, so a
+  /// failure is reported in one snackbar, not one per tap.
+  Future<void> _refresh() => _refreshing ??= _refreshAndReport().whenComplete(() => _refreshing = null);
+
+  Future<void>? _refreshing;
+
+  Future<void> _refreshAndReport() async {
+    final notifier = ref.read(leaveProvider.notifier);
+    await notifier.refresh(strict: true);
+    if (!mounted) return;
+    final state = ref.read(leaveProvider);
+    if (state.error != null && !_showsErrorView(state)) {
+      final l10n = AppLocalizations.of(context)!;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.failedToRefresh}: ${friendlyLeaveError(state.error!, l10n)}')),
+      );
+    }
   }
 
   void _openCreate() {
@@ -104,31 +158,103 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
 
   Widget _buildBody(LeaveState state) {
     final l10n = AppLocalizations.of(context)!;
-    if (state.isLoading && state.leaves.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+    // Every state is an always-scrollable list so pull-to-refresh still works.
+    if (state.isLoading && !_hasData(state)) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: const [SkeletonList(count: 6)],
+      );
     }
 
-    if (state.error != null && state.leaves.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    if (_showsErrorView(state)) {
+      return LayoutBuilder(
+        builder: (context, constraints) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
-            const SizedBox(height: 16),
-            Text(state.error!, style: const TextStyle(color: AppColors.textSecondary)),
-            const SizedBox(height: 16),
-            ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
+                    const SizedBox(height: 16),
+                    Text(
+                      friendlyLeaveError(state.error!, l10n),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       );
     }
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
       children: [
         _buildStatsRow(state.stats),
         const SizedBox(height: 20),
-        if (state.leaves.isEmpty)
+        if (state.entitlements.isNotEmpty) ...[
+          _buildBalanceSection(state.entitlements),
+          const SizedBox(height: 20),
+        ],
+        RequestFilterBar(
+          filter: state.filter,
+          leaveTypes: state.leaveTypes,
+          onChanged: (f) => ref.read(leaveProvider.notifier).setFilter(f),
+        ),
+        const SizedBox(height: 12),
+        if (_showsListError(state))
+          Center(
+            key: const Key('leave-list-error'),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 32),
+              child: Column(
+                children: [
+                  const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
+                  const SizedBox(height: 16),
+                  // listError, not error: refresh() clears error when it starts,
+                  // and the message should stay while the retry is running.
+                  Text(
+                    state.listError != null ? friendlyLeaveError(state.listError!, l10n) : l10n.somethingWentWrong,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 16),
+                  if (state.isLoading)
+                    const SizedBox(
+                      key: Key('leave-list-retrying'),
+                      height: 36,
+                      width: 36,
+                      child: Padding(
+                        padding: EdgeInsets.all(6),
+                        child: CircularProgressIndicator(strokeWidth: 3),
+                      ),
+                    )
+                  else
+                    ElevatedButton(onPressed: _refresh, child: Text(l10n.retry)),
+                ],
+              ),
+            ),
+          )
+        else if (state.leaves.isEmpty && state.isLoading)
+          const Padding(
+            key: Key('leave-list-loading'),
+            padding: EdgeInsets.only(top: 32),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (state.leaves.isEmpty && state.filter.isActive)
+          RequestFilterEmpty(
+            onClear: () => ref.read(leaveProvider.notifier).setFilter(const RequestFilter()),
+          )
+        else if (state.leaves.isEmpty)
           Center(
             child: Padding(
               padding: const EdgeInsets.only(top: 48),
@@ -185,6 +311,79 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
       ],
     );
   }
+
+  Widget _buildBalanceSection(List<LeaveEntitlement> entitlements) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      key: const Key('leave-balance-section'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.leaveBalance,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 10),
+        ...entitlements.map((e) => _buildBalanceCard(e, l10n)),
+      ],
+    );
+  }
+
+  Widget _buildBalanceCard(LeaveEntitlement e, AppLocalizations l10n) {
+    final name = e.leaveTypeName ?? e.leaveTypeCode ?? l10n.leaveType;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: _parseColor(e.leaveTypeColor) ?? AppColors.primary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              name,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+            ),
+          ),
+          _balanceValue(l10n.entitled, e.entitledDays),
+          const SizedBox(width: 16),
+          _balanceValue(l10n.remaining, e.remainingDays, highlight: true),
+        ],
+      ),
+    );
+  }
+
+  Widget _balanceValue(String label, double days, {bool highlight = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        const SizedBox(height: 2),
+        Text(
+          _formatDays(days),
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: highlight ? AppColors.success : AppColors.textPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// 12.0 -> "12", 1.5 -> "1.5".
+  static String _formatDays(double days) =>
+      days == days.roundToDouble() ? days.toInt().toString() : days.toString();
 
   Widget _statCard({
     required IconData icon,
@@ -324,6 +523,7 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
     if (hex == null || hex.isEmpty) return null;
     final c = hex.replaceFirst('#', '');
     if (c.length != 6) return null;
-    return Color(int.parse('FF$c', radix: 16));
+    final value = int.tryParse('FF$c', radix: 16);
+    return value == null ? null : Color(value);
   }
 }

@@ -4,10 +4,11 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
 import 'package:local_auth_darwin/local_auth_darwin.dart';
+
+import 'safe_secure_storage.dart';
 
 class AppLockService {
   AppLockService._();
@@ -18,7 +19,7 @@ class AppLockService {
   static const String _saltKey = 'app_lock_pin_salt';
   static const String _biometricKey = 'app_lock_biometric_enabled';
 
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final SafeSecureStorage _storage = SafeSecureStorage.instance;
   final LocalAuthentication _auth = LocalAuthentication();
   static const MethodChannel _channel = MethodChannel('barom/app_lock');
 

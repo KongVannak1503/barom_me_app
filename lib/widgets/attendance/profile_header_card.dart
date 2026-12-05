@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/employee.dart';
 import '../../services/api_constants.dart';
 import '../../themes/app_colors.dart';
+import '../common/skeleton.dart';
 class ProfileHeaderCard extends StatelessWidget {
   final Employee? employee;
   final bool loading;
@@ -21,38 +22,23 @@ class ProfileHeaderCard extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const CircleAvatar(
-                  radius: 28,
-                  child: Icon(Icons.person),
-                ),
-                const SizedBox(width: 16),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 140,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      width: 90,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+          child: const Padding(
+            padding: EdgeInsets.all(16),
+            child: SkeletonShimmer(
+              child: Row(
+                children: [
+                  SkeletonBox(width: 56, height: 56, radius: 28),
+                  SizedBox(width: 16),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(width: 140, height: 16),
+                      SizedBox(height: 8),
+                      SkeletonBox(width: 90, height: 12),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -3,6 +3,7 @@ import '../../models/attendance_record.dart';
 import '../../providers/attendance_provider.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/date_formatter.dart';
+import '../common/skeleton.dart';
 
 class HistoryList extends StatelessWidget {
   final AttendanceHistoryState? history;
@@ -28,7 +29,7 @@ class HistoryList extends StatelessWidget {
     }
 
     if (isLoading && history == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonList(count: 4, card: false, padding: EdgeInsets.zero);
     }
 
     final items = history?.items ?? [];

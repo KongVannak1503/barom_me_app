@@ -25,13 +25,14 @@ class LeaveEntitlement {
 
   factory LeaveEntitlement.fromJson(Map<String, dynamic> json) {
     return LeaveEntitlement(
-      id: json['id'] as int,
-      employeeId: json['employee_id'] as int,
-      leaveTypeId: json['leave_type_id'] as int,
-      year: json['year'] as int? ?? DateTime.now().year,
-      entitledDays: (json['entitled_days'] as num?)?.toDouble() ?? 0,
-      usedDays: (json['used_days'] as num?)?.toDouble() ?? 0,
-      remainingDays: (json['remaining_days'] as num?)?.toDouble() ?? 0,
+      id: _toNum(json['id'])?.toInt() ?? 0,
+      employeeId: _toNum(json['employee_id'])?.toInt() ?? 0,
+      leaveTypeId: _toNum(json['leave_type_id'])?.toInt() ?? 0,
+      year: _toNum(json['year'])?.toInt() ?? DateTime.now().year,
+      // The API sends days as decimal strings ("18.0", Laravel decimal:1 cast).
+      entitledDays: _toNum(json['entitled_days'])?.toDouble() ?? 0,
+      usedDays: _toNum(json['used_days'])?.toDouble() ?? 0,
+      remainingDays: _toNum(json['remaining_days'])?.toDouble() ?? 0,
       leaveTypeName: json['leave_type'] is Map
           ? (json['leave_type'] as Map)['name'] as String?
           : null,
@@ -42,5 +43,12 @@ class LeaveEntitlement {
           ? (json['leave_type'] as Map)['color'] as String?
           : null,
     );
+  }
+
+  /// A number sent as a JSON number or as a numeric string; null otherwise.
+  static num? _toNum(Object? value) {
+    if (value is num) return value;
+    if (value == null) return null;
+    return num.tryParse(value.toString());
   }
 }

@@ -8,6 +8,7 @@ import '../../providers/app_lock_provider.dart';
 import '../../providers/attendance_template_provider.dart';
 import '../../providers/locale_provider.dart';
 import '../../providers/session_provider.dart';
+import '../../providers/show_today_location_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/app_lock_service.dart';
 import '../../services/barom_api.dart';
@@ -36,6 +37,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeProvider);
     final template = ref.watch(attendanceTemplateProvider);
+    final showLocation = ref.watch(showTodayLocationProvider);
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
@@ -65,6 +67,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.key_outlined, color: AppColors.primary),
+              title: Text(l10n.changePassword),
+              subtitle: Text(l10n.changePasswordSubtitle),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/settings/change-password'),
+            ),
+          ),          const SizedBox(height: 8),
           Card(
             child: Column(
               children: [
@@ -143,6 +154,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               subtitle: Text(_templateLabel(template, l10n)),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _showTemplatePicker(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: SwitchListTile(
+              secondary: const Icon(Icons.map_outlined, color: AppColors.primary),
+              title: Text(l10n.showTodaysLocation),
+              subtitle: Text(l10n.showTodaysLocationSubtitle),
+              value: showLocation,
+              onChanged: (show) => ref.read(showTodayLocationProvider.notifier).set(show),
             ),
           ),
           const SizedBox(height: 24),

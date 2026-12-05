@@ -1,15 +1,15 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'safe_secure_storage.dart';
 import 'api_constants.dart';
 import 'auth_interceptor.dart';
 
 class BaromApi {
   static BaromApi? _instance;
   late final Dio dio;
-  late final FlutterSecureStorage storage;
+  late final SafeSecureStorage storage;
 
   BaromApi._() {
-    storage = const FlutterSecureStorage();
+    storage = SafeSecureStorage.instance;
     dio = _createDio();
   }
 
