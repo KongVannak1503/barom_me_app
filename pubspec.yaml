@@ -42,6 +42,7 @@ dependencies:
   local_auth_android: ^2.0.8
   local_auth_darwin: ^2.0.3
   package_info_plus: ^9.0.1
+  open_filex: ^5.0.0
 
 dev_dependencies:
   flutter_test:
