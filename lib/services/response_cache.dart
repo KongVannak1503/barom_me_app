@@ -96,4 +96,5 @@ abstract final class CacheKeys {
   // company-wide list is never shown.
   static const leaveEntitlements = 'leaves.entitlements.my';
   static const myOutsideWork = 'outside_work.my.p1';
+  static const myPayslips = 'payslips.my';
 }

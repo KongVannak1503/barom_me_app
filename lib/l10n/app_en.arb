@@ -186,5 +186,20 @@
   "filterCustomRange": "Custom range…",
   "clearFilters": "Clear filters",
   "noRequestsMatchFilters": "No requests match these filters",
-  "changePasswordUnavailable": "Changing your password is not available yet. Please try again later."
+  "changePasswordUnavailable": "Changing your password is not available yet. Please try again later.",
+  "payslips": "Payslips",
+  "myPayslips": "My Payslips",
+  "payslipDetails": "Payslip",
+  "noPayslipsYet": "No payslips yet",
+  "payslipsAppearWhenApproved": "Payslips appear here once payroll is approved",
+  "netPay": "Net pay",
+  "grossPay": "Gross pay",
+  "earnings": "Earnings",
+  "deductions": "Deductions",
+  "totalDeductions": "Total deductions",
+  "payrollPaid": "Paid",
+  "daysWorked": "Days worked",
+  "unpaidDays": "Unpaid days",
+  "downloadPdf": "Download PDF",
+  "couldNotOpenPdf": "Could not open the PDF"
 }

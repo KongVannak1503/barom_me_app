@@ -600,4 +600,50 @@ class AppLocalizationsKm extends AppLocalizations {
   @override
   String get changePasswordUnavailable =>
       'មិនទាន់អាចប្ដូរពាក្យសម្ងាត់បាននៅឡើយទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។';
+
+  @override
+  String get payslips => 'ប្រាក់ខែ';
+
+  @override
+  String get myPayslips => 'បង្កាន់ដៃប្រាក់ខែរបស់ខ្ញុំ';
+
+  @override
+  String get payslipDetails => 'បង្កាន់ដៃប្រាក់ខែ';
+
+  @override
+  String get noPayslipsYet => 'មិនទាន់មានបង្កាន់ដៃប្រាក់ខែនៅឡើយទេ';
+
+  @override
+  String get payslipsAppearWhenApproved =>
+      'បង្កាន់ដៃប្រាក់ខែនឹងបង្ហាញនៅទីនេះ បន្ទាប់ពីប្រាក់ខែត្រូវបានអនុម័ត';
+
+  @override
+  String get netPay => 'ប្រាក់ខែសុទ្ធ';
+
+  @override
+  String get grossPay => 'ប្រាក់ខែសរុប';
+
+  @override
+  String get earnings => 'ប្រាក់ចំណូល';
+
+  @override
+  String get deductions => 'ការកាត់កង';
+
+  @override
+  String get totalDeductions => 'ការកាត់កងសរុប';
+
+  @override
+  String get payrollPaid => 'បានបើក';
+
+  @override
+  String get daysWorked => 'ថ្ងៃធ្វើការ';
+
+  @override
+  String get unpaidDays => 'ថ្ងៃមិនបានបើកប្រាក់';
+
+  @override
+  String get downloadPdf => 'ទាញយក PDF';
+
+  @override
+  String get couldNotOpenPdf => 'មិនអាចបើក PDF បានទេ';
 }

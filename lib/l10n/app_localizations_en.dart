@@ -594,4 +594,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get changePasswordUnavailable =>
       'Changing your password is not available yet. Please try again later.';
+
+  @override
+  String get payslips => 'Payslips';
+
+  @override
+  String get myPayslips => 'My Payslips';
+
+  @override
+  String get payslipDetails => 'Payslip';
+
+  @override
+  String get noPayslipsYet => 'No payslips yet';
+
+  @override
+  String get payslipsAppearWhenApproved =>
+      'Payslips appear here once payroll is approved';
+
+  @override
+  String get netPay => 'Net pay';
+
+  @override
+  String get grossPay => 'Gross pay';
+
+  @override
+  String get earnings => 'Earnings';
+
+  @override
+  String get deductions => 'Deductions';
+
+  @override
+  String get totalDeductions => 'Total deductions';
+
+  @override
+  String get payrollPaid => 'Paid';
+
+  @override
+  String get daysWorked => 'Days worked';
+
+  @override
+  String get unpaidDays => 'Unpaid days';
+
+  @override
+  String get downloadPdf => 'Download PDF';
+
+  @override
+  String get couldNotOpenPdf => 'Could not open the PDF';
 }

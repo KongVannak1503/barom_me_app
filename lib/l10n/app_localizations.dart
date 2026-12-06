@@ -1213,6 +1213,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changing your password is not available yet. Please try again later.'**
   String get changePasswordUnavailable;
+
+  /// No description provided for @payslips.
+  ///
+  /// In en, this message translates to:
+  /// **'Payslips'**
+  String get payslips;
+
+  /// No description provided for @myPayslips.
+  ///
+  /// In en, this message translates to:
+  /// **'My Payslips'**
+  String get myPayslips;
+
+  /// No description provided for @payslipDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Payslip'**
+  String get payslipDetails;
+
+  /// No description provided for @noPayslipsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No payslips yet'**
+  String get noPayslipsYet;
+
+  /// No description provided for @payslipsAppearWhenApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payslips appear here once payroll is approved'**
+  String get payslipsAppearWhenApproved;
+
+  /// No description provided for @netPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Net pay'**
+  String get netPay;
+
+  /// No description provided for @grossPay.
+  ///
+  /// In en, this message translates to:
+  /// **'Gross pay'**
+  String get grossPay;
+
+  /// No description provided for @earnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings'**
+  String get earnings;
+
+  /// No description provided for @deductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Deductions'**
+  String get deductions;
+
+  /// No description provided for @totalDeductions.
+  ///
+  /// In en, this message translates to:
+  /// **'Total deductions'**
+  String get totalDeductions;
+
+  /// No description provided for @payrollPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get payrollPaid;
+
+  /// No description provided for @daysWorked.
+  ///
+  /// In en, this message translates to:
+  /// **'Days worked'**
+  String get daysWorked;
+
+  /// No description provided for @unpaidDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid days'**
+  String get unpaidDays;
+
+  /// No description provided for @downloadPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PDF'**
+  String get downloadPdf;
+
+  /// No description provided for @couldNotOpenPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the PDF'**
+  String get couldNotOpenPdf;
 }
 
 class _AppLocalizationsDelegate

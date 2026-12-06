@@ -185,5 +185,20 @@
   "filterCustomRange": "ជ្រើសរើសចន្លោះថ្ងៃ…",
   "clearFilters": "សម្អាតតម្រង",
   "noRequestsMatchFilters": "គ្មានសំណើត្រូវនឹងតម្រងទាំងនេះទេ",
-  "changePasswordUnavailable": "មិនទាន់អាចប្ដូរពាក្យសម្ងាត់បាននៅឡើយទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។"
+  "changePasswordUnavailable": "មិនទាន់អាចប្ដូរពាក្យសម្ងាត់បាននៅឡើយទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។",
+  "payslips": "ប្រាក់ខែ",
+  "myPayslips": "បង្កាន់ដៃប្រាក់ខែរបស់ខ្ញុំ",
+  "payslipDetails": "បង្កាន់ដៃប្រាក់ខែ",
+  "noPayslipsYet": "មិនទាន់មានបង្កាន់ដៃប្រាក់ខែនៅឡើយទេ",
+  "payslipsAppearWhenApproved": "បង្កាន់ដៃប្រាក់ខែនឹងបង្ហាញនៅទីនេះ បន្ទាប់ពីប្រាក់ខែត្រូវបានអនុម័ត",
+  "netPay": "ប្រាក់ខែសុទ្ធ",
+  "grossPay": "ប្រាក់ខែសរុប",
+  "earnings": "ប្រាក់ចំណូល",
+  "deductions": "ការកាត់កង",
+  "totalDeductions": "ការកាត់កងសរុប",
+  "payrollPaid": "បានបើក",
+  "daysWorked": "ថ្ងៃធ្វើការ",
+  "unpaidDays": "ថ្ងៃមិនបានបើកប្រាក់",
+  "downloadPdf": "ទាញយក PDF",
+  "couldNotOpenPdf": "មិនអាចបើក PDF បានទេ"
 }

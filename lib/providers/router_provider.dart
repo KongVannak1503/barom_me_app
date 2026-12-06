@@ -6,6 +6,9 @@ import '../screens/attendance/my_attendance_screen.dart';
 import '../screens/leaves/my_leaves_screen.dart';
 import '../screens/outside_work/create_outside_work_screen.dart';
 import '../screens/outside_work/my_outside_work_screen.dart';
+import '../models/payslip.dart';
+import '../screens/payslips/my_payslips_screen.dart';
+import '../screens/payslips/payslip_detail_screen.dart';
 import '../screens/settings/settings_screen.dart';
 import '../screens/settings/telegram_connect_screen.dart';
 import '../screens/settings/set_pin_screen.dart';
@@ -59,6 +62,23 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'new',
                 name: RouteNames.outsideWorkNew,
                 builder: (_, __) => const CreateOutsideWorkScreen(),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/payslips',
+            name: RouteNames.payslips,
+            pageBuilder: (_, __) => const NoTransitionPage(
+              child: MyPayslipsScreen(),
+            ),
+            routes: [
+              GoRoute(
+                path: ':id',
+                name: RouteNames.payslipDetail,
+                builder: (_, state) => PayslipDetailScreen(
+                  payslipId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
+                  summary: state.extra is Payslip ? state.extra as Payslip : null,
+                ),
               ),
             ],
           ),
