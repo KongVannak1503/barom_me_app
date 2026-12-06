@@ -131,13 +131,19 @@ class PayslipDetailNotifier extends StateNotifier<PayslipDetailState> {
   }
 
   /// Downloads the PDF and opens it. Throws so the screen can show the error.
+  /// On a 404 the stale payslip is dropped so the screen shows its error view.
   Future<void> downloadPdf() async {
     final payslip = state.payslip;
     if (payslip == null || state.isDownloading) return;
     state = state.copyWith(isDownloading: true);
     try {
       final path = await _repo.downloadPdf(payslip);
+      // Logged out (or the screen closed) while downloading: open nothing.
+      if (!mounted) return;
       await _open(path);
+    } on PayslipNotFoundException catch (e) {
+      if (mounted) state = PayslipDetailState(error: e.toString(), notFound: true);
+      rethrow;
     } finally {
       if (mounted) state = state.copyWith(isDownloading: false);
     }

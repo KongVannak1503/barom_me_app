@@ -11,6 +11,7 @@ import 'package:barom_me_app/repositories/payslip_repository.dart';
 import 'package:barom_me_app/screens/payslips/my_payslips_screen.dart';
 import 'package:barom_me_app/screens/payslips/payslip_detail_screen.dart';
 import 'package:barom_me_app/services/barom_api.dart';
+import 'package:barom_me_app/services/response_cache.dart';
 import 'package:barom_me_app/utils/money_formatter.dart';
 import 'package:barom_me_app/widgets/common/skeleton.dart';
 import 'package:dio/dio.dart';
@@ -67,6 +68,36 @@ class _StatusAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Answers like the payslip API; requests for [heldPath] wait for [hold].
+class _HeldAdapter implements HttpClientAdapter {
+  final String heldPath;
+  final Completer<void> hold = Completer<void>();
+  final started = Completer<void>();
+  _HeldAdapter(this.heldPath);
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (options.path.endsWith(heldPath)) {
+      if (!started.isCompleted) started.complete();
+      await hold.future;
+    }
+    if (options.path.endsWith('/pdf')) {
+      return ResponseBody.fromBytes(utf8.encode('%PDF-1.4 salary'), 200, headers: {
+        Headers.contentTypeHeader: ['application/pdf'],
+      });
+    }
+    final body = options.path.endsWith('/my-payslips')
+        ? {'data': [_json(1, net: '1121.08')]}
+        : {'data': _json(5, lines: true)};
+    return ResponseBody.fromString(jsonEncode(body), 200, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 /// Never touches the network: answers come from the test.
 class _FakePayslipRepository extends PayslipRepository {
   List<Payslip> payslips = [];
@@ -77,6 +108,9 @@ class _FakePayslipRepository extends PayslipRepository {
   /// Answer like a 404 (e.g. the payroll run was reopened).
   bool gone = false;
   Completer<void>? hold;
+
+  /// Holds downloadPdf until completed.
+  Completer<void>? holdDownload;
   int listCalls = 0;
   int detailCalls = 0;
   final downloaded = <int>[];
@@ -109,12 +143,16 @@ class _FakePayslipRepository extends PayslipRepository {
 
   @override
   Future<String> downloadPdf(Payslip payslip) async {
+    final h = holdDownload;
+    if (h != null) await h.future;
     if (gone) throw const PayslipNotFoundException();
     if (failDownload) throw Exception('Server error');
     downloaded.add(payslip.id);
     return '/tmp/${payslip.pdfFileName}';
   }
 }
+
+final _realTempDirectory = PayslipRepository.tempDirectory;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -366,9 +404,10 @@ void main() {
       expect(find.textContaining('Payslip not found'), findsNothing);
     });
 
-    testWidgets('a PDF download that 404s shows the friendly message', (tester) async {
+    testWidgets('a PDF download that 404s shows the error view and reloads the list', (tester) async {
       final repo = _FakePayslipRepository();
       await pumpDetail(tester, repo);
+      expect(repo.listCalls, 0);
       repo.gone = true;
 
       await tester.tap(find.byKey(const Key('payslip-download-pdf')));
@@ -376,7 +415,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(opened, isEmpty);
+      expect(find.byKey(const Key('payslip-detail-error')), findsOneWidget);
       expect(find.text('This payslip is no longer available.'), findsOneWidget);
+      // The stale payslip and its button are gone.
+      expect(find.text('Basic salary (22)'), findsNothing);
+      expect(find.byKey(const Key('payslip-download-pdf')), findsNothing);
+      // The list is loaded again so it drops the payslip too.
+      expect(repo.listCalls, 1);
     });
 
     group('repository', () {
@@ -438,6 +483,154 @@ void main() {
       final state = container.read(payslipListProvider);
       expect(state.payslips, isEmpty);
       expect(state.error, isNotNull);
+    });
+  });
+
+  group('session change while a request runs', () {
+    late HttpClientAdapter original;
+    late Directory base;
+    setUp(() async {
+      original = BaromApi().dio.httpClientAdapter;
+      base = await Directory.systemTemp.createTemp('payslip_session_');
+      PayslipRepository.tempDirectory = () async => base;
+      await ResponseCache.clear();
+    });
+    tearDown(() async {
+      BaromApi().dio.httpClientAdapter = original;
+      PayslipRepository.tempDirectory = _realTempDirectory;
+      if (await base.exists()) await base.delete(recursive: true);
+    });
+
+    Future<WidgetRef> pumpRef(WidgetTester tester, ProviderContainer container) async {
+      late WidgetRef widgetRef;
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: Consumer(builder: (context, ref, _) {
+          widgetRef = ref;
+          return const SizedBox();
+        }),
+      ));
+      return widgetRef;
+    }
+
+    testWidgets('a download that finishes after logout opens nothing and leaves no file', (tester) async {
+      final openedHere = <String>[];
+      final container = ProviderContainer(overrides: [
+        fileOpenerProvider.overrideWithValue((path) async => openedHere.add(path)),
+      ]);
+      addTearDown(container.dispose);
+      final ref = await pumpRef(tester, container);
+      container.listen(payslipDetailProvider(5), (_, _) {});
+
+      // Real I/O: everything, the adapter's completers included, runs outside fake time.
+      await tester.runAsync(() async {
+        final adapter = _HeldAdapter('/pdf');
+        BaromApi().dio.httpClientAdapter = adapter;
+        final notifier = container.read(payslipDetailProvider(5).notifier);
+        await notifier.load();
+        expect(container.read(payslipDetailProvider(5)).payslip, isNotNull);
+
+        final download = notifier.downloadPdf().catchError((_) {});
+        await adapter.started.future;
+
+        setSession(ref, false);
+        await Future<void>.delayed(const Duration(milliseconds: 50)); // clearDownloads runs
+        adapter.hold.complete();
+        await download;
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+
+      expect(openedHere, isEmpty);
+      final folder = Directory('${base.path}${Platform.pathSeparator}${PayslipRepository.downloadFolder}');
+      final left = await tester.runAsync(() async => await folder.exists() ? folder.listSync() : <FileSystemEntity>[]);
+      expect(left, isEmpty);
+    });
+
+    testWidgets('a list that arrives after logout is not saved for the next user', (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final ref = await pumpRef(tester, container);
+
+      await tester.runAsync(() async {
+        final adapter = _HeldAdapter('/my-payslips');
+        BaromApi().dio.httpClientAdapter = adapter;
+        final load = PayslipRepository().getMyPayslips();
+        await adapter.started.future;
+        setSession(ref, false);
+        adapter.hold.complete();
+        await expectLater(load, throwsA(isA<PayslipSessionChangedException>()));
+      });
+
+      expect(ResponseCache.read(CacheKeys.myPayslips), isNull);
+    });
+
+    testWidgets('a list in the same session is saved', (tester) async {
+      BaromApi().dio.httpClientAdapter = _HeldAdapter('/none');
+      final payslips = await tester.runAsync(() => PayslipRepository().getMyPayslips());
+
+      expect(payslips!.single.netPay, 1121.08);
+      expect(ResponseCache.read(CacheKeys.myPayslips), isNotNull);
+    });
+
+    for (final loggedIn in [true, false]) {
+      testWidgets('setSession($loggedIn) removes downloaded PDFs', (tester) async {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final ref = await pumpRef(tester, container);
+        final folder = Directory('${base.path}${Platform.pathSeparator}${PayslipRepository.downloadFolder}');
+
+        await tester.runAsync(() async {
+          await folder.create();
+          await File('${folder.path}${Platform.pathSeparator}payslip-2026-11.pdf').writeAsBytes([1, 2, 3]);
+          setSession(ref, loggedIn);
+          for (var i = 0; i < 50 && await folder.exists(); i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+          }
+        });
+
+        expect(await tester.runAsync(folder.exists), isFalse);
+      });
+    }
+
+    testWidgets('the detail never opens a download that finishes after logout', (tester) async {
+      final repo = _FakePayslipRepository()..holdDownload = Completer<void>();
+      final openedHere = <String>[];
+      final container = ProviderContainer(overrides: [
+        payslipRepositoryProvider.overrideWithValue(repo),
+        fileOpenerProvider.overrideWithValue((path) async => openedHere.add(path)),
+      ]);
+      addTearDown(container.dispose);
+      final ref = await pumpRef(tester, container);
+      container.listen(payslipDetailProvider(5), (_, _) {});
+
+      final notifier = container.read(payslipDetailProvider(5).notifier);
+      await notifier.load();
+      final download = notifier.downloadPdf();
+
+      setSession(ref, false);
+      repo.holdDownload!.complete();
+      await download;
+
+      expect(repo.downloaded, [5]);
+      expect(openedHere, isEmpty);
+    });
+
+    testWidgets('a live payslip detail holds no payslip after logout', (tester) async {
+      final repo = _FakePayslipRepository();
+      final container = ProviderContainer(overrides: [
+        payslipRepositoryProvider.overrideWithValue(repo),
+        fileOpenerProvider.overrideWithValue((path) async {}),
+      ]);
+      addTearDown(container.dispose);
+      final ref = await pumpRef(tester, container);
+      container.listen(payslipDetailProvider(5), (_, _) {});
+
+      await container.read(payslipDetailProvider(5).notifier).load();
+      expect(container.read(payslipDetailProvider(5)).payslip, isNotNull);
+
+      setSession(ref, false);
+
+      expect(container.read(payslipDetailProvider(5)).payslip, isNull);
     });
   });
 

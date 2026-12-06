@@ -5,6 +5,7 @@ import '../repositories/payslip_repository.dart';
 import '../services/api_constants.dart';
 import '../services/barom_api.dart';
 import '../services/response_cache.dart';
+import '../services/session_generation.dart';
 import 'attendance_provider.dart';
 import 'leave_provider.dart';
 import 'outside_work_provider.dart';
@@ -19,6 +20,8 @@ Future<void> refreshSession(WidgetRef ref) async {
 }
 
 void setSession(WidgetRef ref, bool loggedIn) {
+  // Requests still running for the old session drop their answers.
+  SessionGeneration.bump();
   // Screens saved on the phone belong to one user: start every login and
   // logout empty. (Cleared in memory at once; the file follows.)
   ResponseCache.clear();

@@ -38,8 +38,12 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
     try {
       await ref.read(payslipDetailProvider(widget.payslipId).notifier).downloadPdf();
     } on PayslipNotFoundException {
+      // The notifier now shows the "no longer available" view; the list
+      // still has the payslip, so load it again.
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.payslipNoLongerAvailable)));
+      ref.read(payslipListProvider.notifier).refresh();
+    } on PayslipSessionChangedException {
+      // Logged out while downloading: nothing to show.
     } catch (e) {
       if (!mounted) return;
       final message = e.toString().replaceFirst('Exception: ', '');
