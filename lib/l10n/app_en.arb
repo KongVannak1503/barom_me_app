@@ -201,5 +201,6 @@
   "daysWorked": "Days worked",
   "unpaidDays": "Unpaid days",
   "downloadPdf": "Download PDF",
-  "couldNotOpenPdf": "Could not open the PDF"
+  "couldNotOpenPdf": "Could not open the PDF",
+  "payslipNoLongerAvailable": "This payslip is no longer available."
 }

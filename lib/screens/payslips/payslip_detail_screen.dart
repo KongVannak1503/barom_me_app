@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/payslip.dart';
 import '../../providers/payslip_provider.dart';
+import '../../repositories/payslip_repository.dart';
 import '../../themes/app_colors.dart';
 import '../../utils/money_formatter.dart';
 import '../../widgets/common/skeleton.dart';
@@ -36,6 +37,9 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
     final l10n = AppLocalizations.of(context)!;
     try {
       await ref.read(payslipDetailProvider(widget.payslipId).notifier).downloadPdf();
+    } on PayslipNotFoundException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.payslipNoLongerAvailable)));
     } catch (e) {
       if (!mounted) return;
       final message = e.toString().replaceFirst('Exception: ', '');
@@ -91,7 +95,7 @@ class _PayslipDetailScreenState extends ConsumerState<PayslipDetailScreen> {
                   const Icon(Icons.error_outline, size: 48, color: AppColors.textHint),
                   const SizedBox(height: 16),
                   Text(
-                    state.error!,
+                    state.notFound ? l10n.payslipNoLongerAvailable : state.error!,
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),

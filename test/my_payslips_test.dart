@@ -1,13 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:barom_me_app/l10n/app_localizations.dart';
 import 'package:barom_me_app/models/payslip.dart';
 import 'package:barom_me_app/providers/payslip_provider.dart';
+import 'package:barom_me_app/providers/session_provider.dart';
 import 'package:barom_me_app/repositories/payslip_repository.dart';
 import 'package:barom_me_app/screens/payslips/my_payslips_screen.dart';
 import 'package:barom_me_app/screens/payslips/payslip_detail_screen.dart';
+import 'package:barom_me_app/services/barom_api.dart';
 import 'package:barom_me_app/utils/money_formatter.dart';
 import 'package:barom_me_app/widgets/common/skeleton.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,12 +50,32 @@ Map<String, dynamic> _json(int id, {int month = 11, String status = 'paid', Stri
         ],
     };
 
+/// Answers every request with one status and JSON body.
+class _StatusAdapter implements HttpClientAdapter {
+  final int status;
+  final Map<String, dynamic> body;
+  _StatusAdapter(this.status, this.body);
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    return ResponseBody.fromString(jsonEncode(body), status, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 /// Never touches the network: answers come from the test.
 class _FakePayslipRepository extends PayslipRepository {
   List<Payslip> payslips = [];
   List<Payslip>? saved;
   bool fail = false;
   bool failDownload = false;
+
+  /// Answer like a 404 (e.g. the payroll run was reopened).
+  bool gone = false;
   Completer<void>? hold;
   int listCalls = 0;
   int detailCalls = 0;
@@ -76,12 +102,14 @@ class _FakePayslipRepository extends PayslipRepository {
   Future<Payslip> getPayslip(int id) async {
     detailCalls++;
     await _wait();
+    if (gone) throw const PayslipNotFoundException();
     if (fail) throw Exception('Not found');
     return Payslip.fromJson(_json(id, lines: true));
   }
 
   @override
   Future<String> downloadPdf(Payslip payslip) async {
+    if (gone) throw const PayslipNotFoundException();
     if (failDownload) throw Exception('Server error');
     downloaded.add(payslip.id);
     return '/tmp/${payslip.pdfFileName}';
@@ -89,6 +117,7 @@ class _FakePayslipRepository extends PayslipRepository {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final opened = <String>[];
 
   Widget app(_FakePayslipRepository repo, Widget home) => ProviderScope(
@@ -325,6 +354,113 @@ void main() {
       expect(repo.detailCalls, 2);
       expect(find.text('Basic salary (22)'), findsOneWidget);
       expect(find.byKey(const Key('payslip-download-pdf')), findsOneWidget);
+    });
+  });
+  group('404: payslip no longer available', () {
+    testWidgets('detail shows a friendly message, not the server text', (tester) async {
+      final repo = _FakePayslipRepository()..gone = true;
+      await pumpDetail(tester, repo, summary: Payslip.fromJson(_json(5)));
+
+      expect(find.byKey(const Key('payslip-detail-error')), findsOneWidget);
+      expect(find.text('This payslip is no longer available.'), findsOneWidget);
+      expect(find.textContaining('Payslip not found'), findsNothing);
+    });
+
+    testWidgets('a PDF download that 404s shows the friendly message', (tester) async {
+      final repo = _FakePayslipRepository();
+      await pumpDetail(tester, repo);
+      repo.gone = true;
+
+      await tester.tap(find.byKey(const Key('payslip-download-pdf')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(opened, isEmpty);
+      expect(find.text('This payslip is no longer available.'), findsOneWidget);
+    });
+
+    group('repository', () {
+      late HttpClientAdapter original;
+      setUp(() => original = BaromApi().dio.httpClientAdapter);
+      tearDown(() => BaromApi().dio.httpClientAdapter = original);
+
+      const laravel404 = {'message': r'No query results for model [App\Modules\Payroll\Models\Payslip] 2'};
+
+      test('getPayslip maps 404 to PayslipNotFoundException', () async {
+        BaromApi().dio.httpClientAdapter = _StatusAdapter(404, laravel404);
+        await expectLater(PayslipRepository().getPayslip(2), throwsA(isA<PayslipNotFoundException>()));
+      });
+
+      test('downloadPdf maps 404 to PayslipNotFoundException', () async {
+        BaromApi().dio.httpClientAdapter = _StatusAdapter(404, laravel404);
+        await expectLater(
+          PayslipRepository().downloadPdf(Payslip.fromJson(_json(2))),
+          throwsA(isA<PayslipNotFoundException>()),
+        );
+      });
+
+      test('other errors keep the server message', () async {
+        BaromApi().dio.httpClientAdapter = _StatusAdapter(500, {'message': 'Server exploded'});
+        await expectLater(
+          PayslipRepository().getPayslip(2),
+          throwsA(predicate((e) => e is! PayslipNotFoundException && e.toString().contains('Server exploded'))),
+        );
+      });
+    });
+  });
+
+  group('logout', () {
+    testWidgets("drops the previous user's payslips", (tester) async {
+      final repo = _FakePayslipRepository()..payslips = [Payslip.fromJson(_json(1, net: '1121.08'))];
+      late WidgetRef widgetRef;
+      final container = ProviderContainer(overrides: [
+        payslipRepositoryProvider.overrideWithValue(repo),
+        fileOpenerProvider.overrideWithValue((path) async {}),
+      ]);
+      addTearDown(container.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: Consumer(builder: (context, ref, _) {
+          widgetRef = ref;
+          return const SizedBox();
+        }),
+      ));
+
+      await container.read(payslipListProvider.notifier).refresh();
+      expect(container.read(payslipListProvider).payslips.map((p) => p.netPay), [1121.08]);
+
+      // Logout, then employee B's first refresh fails (offline / 403).
+      setSession(widgetRef, false);
+      expect(container.read(payslipListProvider).payslips, isEmpty);
+
+      repo.fail = true;
+      await container.read(payslipListProvider.notifier).refresh();
+      final state = container.read(payslipListProvider);
+      expect(state.payslips, isEmpty);
+      expect(state.error, isNotNull);
+    });
+  });
+
+  group('downloaded PDFs', () {
+    test('clearDownloads deletes the payslips folder', () async {
+      final base = await Directory.systemTemp.createTemp('payslip_test_');
+      addTearDown(() async {
+        if (await base.exists()) await base.delete(recursive: true);
+      });
+      final folder = Directory('${base.path}${Platform.pathSeparator}${PayslipRepository.downloadFolder}');
+      await folder.create();
+      await File('${folder.path}${Platform.pathSeparator}payslip-2026-11.pdf').writeAsBytes([1, 2, 3]);
+      final other = await File('${base.path}${Platform.pathSeparator}keep.txt').writeAsString('x');
+
+      await PayslipRepository.clearDownloads(tempDir: () async => base);
+
+      expect(await folder.exists(), isFalse);
+      expect(await other.exists(), isTrue);
+    });
+
+    test('clearDownloads never throws', () async {
+      await PayslipRepository.clearDownloads(tempDir: () async => throw Exception('no path_provider'));
+      await PayslipRepository.clearDownloads(); // real plugin missing in tests
     });
   });
 }

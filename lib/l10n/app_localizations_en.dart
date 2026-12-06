@@ -640,4 +640,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get couldNotOpenPdf => 'Could not open the PDF';
+
+  @override
+  String get payslipNoLongerAvailable => 'This payslip is no longer available.';
 }

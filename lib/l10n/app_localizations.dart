@@ -1303,6 +1303,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the PDF'**
   String get couldNotOpenPdf;
+
+  /// No description provided for @payslipNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This payslip is no longer available.'**
+  String get payslipNoLongerAvailable;
 }
 
 class _AppLocalizationsDelegate

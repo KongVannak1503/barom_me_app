@@ -200,5 +200,6 @@
   "daysWorked": "ថ្ងៃធ្វើការ",
   "unpaidDays": "ថ្ងៃមិនបានបើកប្រាក់",
   "downloadPdf": "ទាញយក PDF",
-  "couldNotOpenPdf": "មិនអាចបើក PDF បានទេ"
+  "couldNotOpenPdf": "មិនអាចបើក PDF បានទេ",
+  "payslipNoLongerAvailable": "បង្កាន់ដៃប្រាក់ខែនេះមិនមានទៀតទេ។"
 }

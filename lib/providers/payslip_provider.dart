@@ -74,14 +74,24 @@ class PayslipDetailState {
   final bool isLoading;
   final bool isDownloading;
   final String? error;
+
+  /// The server answered 404: the screen shows a translated message.
+  final bool notFound;
   final Payslip? payslip;
 
-  const PayslipDetailState({this.isLoading = false, this.isDownloading = false, this.error, this.payslip});
+  const PayslipDetailState({
+    this.isLoading = false,
+    this.isDownloading = false,
+    this.error,
+    this.notFound = false,
+    this.payslip,
+  });
 
   PayslipDetailState copyWith({
     bool? isLoading,
     bool? isDownloading,
     String? error,
+    bool? notFound,
     Payslip? payslip,
     bool clearError = false,
   }) {
@@ -89,6 +99,7 @@ class PayslipDetailState {
       isLoading: isLoading ?? this.isLoading,
       isDownloading: isDownloading ?? this.isDownloading,
       error: clearError ? null : error ?? this.error,
+      notFound: clearError ? false : notFound ?? this.notFound,
       payslip: payslip ?? this.payslip,
     );
   }
@@ -110,6 +121,9 @@ class PayslipDetailNotifier extends StateNotifier<PayslipDetailState> {
       final payslip = await _repo.getPayslip(id);
       if (!mounted || generation != _generation) return;
       state = state.copyWith(isLoading: false, payslip: payslip);
+    } on PayslipNotFoundException catch (e) {
+      if (!mounted || generation != _generation) return;
+      state = state.copyWith(isLoading: false, error: e.toString(), notFound: true);
     } catch (e) {
       if (!mounted || generation != _generation) return;
       state = state.copyWith(isLoading: false, error: e.toString().replaceFirst('Exception: ', ''));

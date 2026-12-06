@@ -646,4 +646,7 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get couldNotOpenPdf => 'មិនអាចបើក PDF បានទេ';
+
+  @override
+  String get payslipNoLongerAvailable => 'បង្កាន់ដៃប្រាក់ខែនេះមិនមានទៀតទេ។';
 }
