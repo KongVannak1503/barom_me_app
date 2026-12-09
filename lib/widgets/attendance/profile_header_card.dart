@@ -6,10 +6,22 @@ class ProfileHeaderCard extends StatelessWidget {
   final Employee? employee;
   final bool loading;
 
+  /// Tapping the photo calls this (change photo); null = photo not tappable.
+  final VoidCallback? onChangePhoto;
+
+  /// A new photo is being uploaded: spinner over the photo, taps ignored.
+  final bool photoUploading;
+
+  /// Accessibility label for the tappable photo.
+  final String? changePhotoLabel;
+
   const ProfileHeaderCard({
     super.key,
     required this.employee,
     this.loading = false,
+    this.onChangePhoto,
+    this.photoUploading = false,
+    this.changePhotoLabel,
   });
 
   @override
@@ -61,7 +73,7 @@ class ProfileHeaderCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              _avatar(employee, name),
+              _photo(context, employee, name),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -87,6 +99,55 @@ class ProfileHeaderCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _photo(BuildContext context, Employee employee, String name) {
+    final avatar = _avatar(employee, name);
+    final onTap = onChangePhoto;
+    if (onTap == null) return avatar;
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: changePhotoLabel,
+      child: InkWell(
+        key: const Key('profile-photo-button'),
+        customBorder: const CircleBorder(),
+        onTap: photoUploading ? null : onTap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            avatar,
+            if (photoUploading)
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: Colors.black38, shape: BoxShape.circle),
+                  child: Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Icon(Icons.photo_camera_outlined, size: 13, color: scheme.onSurfaceVariant),
+              ),
+            ),
+          ],
         ),
       ),
     );

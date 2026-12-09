@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/attendance_record.dart';
 import '../models/employee.dart';
+import '../repositories/profile_repository.dart';
 import '../models/outside_work_request.dart';
 import '../models/shift.dart';
 import '../repositories/attendance_repository.dart';
@@ -130,6 +131,13 @@ class AttendanceStatusNotifier extends StateNotifier<AttendanceStatusState> {
     }
   }
 
+  /// Shows a newly uploaded photo at once (the next refresh brings the same).
+  void setPhoto({required String path, String? url}) {
+    final employee = state.employee;
+    if (employee == null) return;
+    state = state.copyWith(employee: employee.withPhoto(path: path, url: url));
+  }
+
   Future<void> clockIn({
     required double latitude,
     required double longitude,
@@ -182,6 +190,8 @@ class AttendanceStatusNotifier extends StateNotifier<AttendanceStatusState> {
     return e.toString().replaceFirst('Exception: ', '');
   }
 }
+
+final profileRepositoryProvider = Provider<ProfileRepository>((ref) => ProfileRepository());
 
 final attendanceStatusProvider =
     StateNotifierProvider<AttendanceStatusNotifier, AttendanceStatusState>((ref) {

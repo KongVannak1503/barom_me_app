@@ -214,5 +214,12 @@
   "reminderOnTimeDialogTitle": "អនុញ្ញាតការរំលឹកទាន់ពេល?",
   "reminderOnTimeDialogBody": "បើគ្មាន \"Alarms & reminders\" ទេ Android អាចបង្ហាញការរំលឹកយឺតរហូតដល់មួយម៉ោង។ សូមអនុញ្ញាតនៅអេក្រង់បន្ទាប់។",
   "reminderAllow": "អនុញ្ញាត",
-  "reminderNotNow": "ពេលក្រោយ"
+  "reminderNotNow": "ពេលក្រោយ",
+  "changePhoto": "ប្ដូររូបថតប្រវត្តិរូប",
+  "takePhoto": "ថតរូប",
+  "chooseFromGallery": "ជ្រើសពីវិចិត្រសាល",
+  "photoUpdated": "បានប្ដូររូបថតប្រវត្តិរូប",
+  "photoUploadFailed": "មិនអាចប្ដូររូបថតរបស់អ្នកបានទេ។ សូមព្យាយាមម្ដងទៀត។",
+  "photoTooLarge": "រូបថតនេះធំពេក។ សូមជ្រើសរូបថតតូចជាងនេះ។",
+  "photoAccessDenied": "សូមអនុញ្ញាតឱ្យប្រើកាមេរ៉ា ឬរូបថត នៅក្នុងការកំណត់ទូរស័ព្ទ ដើម្បីប្ដូររូបថតរបស់អ្នក។"
 }

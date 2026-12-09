@@ -219,5 +219,12 @@
   "reminderOnTimeDialogTitle": "Allow on-time reminders?",
   "reminderOnTimeDialogBody": "Without \"Alarms & reminders\", Android may show a reminder up to an hour late. Allow it on the next screen.",
   "reminderAllow": "Allow",
-  "reminderNotNow": "Not now"
+  "reminderNotNow": "Not now",
+  "changePhoto": "Change profile photo",
+  "takePhoto": "Take a photo",
+  "chooseFromGallery": "Choose from gallery",
+  "photoUpdated": "Profile photo updated",
+  "photoUploadFailed": "Could not update your photo. Please try again.",
+  "photoTooLarge": "This photo is too large. Please choose a smaller one.",
+  "photoAccessDenied": "Allow camera or photo access in your phone settings to change your photo."
 }

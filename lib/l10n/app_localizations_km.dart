@@ -699,4 +699,27 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get reminderNotNow => 'ពេលក្រោយ';
+
+  @override
+  String get changePhoto => 'ប្ដូររូបថតប្រវត្តិរូប';
+
+  @override
+  String get takePhoto => 'ថតរូប';
+
+  @override
+  String get chooseFromGallery => 'ជ្រើសពីវិចិត្រសាល';
+
+  @override
+  String get photoUpdated => 'បានប្ដូររូបថតប្រវត្តិរូប';
+
+  @override
+  String get photoUploadFailed =>
+      'មិនអាចប្ដូររូបថតរបស់អ្នកបានទេ។ សូមព្យាយាមម្ដងទៀត។';
+
+  @override
+  String get photoTooLarge => 'រូបថតនេះធំពេក។ សូមជ្រើសរូបថតតូចជាងនេះ។';
+
+  @override
+  String get photoAccessDenied =>
+      'សូមអនុញ្ញាតឱ្យប្រើកាមេរ៉ា ឬរូបថត នៅក្នុងការកំណត់ទូរស័ព្ទ ដើម្បីប្ដូររូបថតរបស់អ្នក។';
 }

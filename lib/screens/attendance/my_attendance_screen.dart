@@ -1,6 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/attendance_record.dart';
 import '../../models/attendance_screen_template.dart';
@@ -35,6 +37,7 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
   int _mapKey = 0;
   double? _freshLatitude;
   double? _freshLongitude;
+  bool _photoUploading = false;
 
   @override
   void initState() {
@@ -71,6 +74,85 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
         });
       }
     } catch (_) {}
+  }
+
+  /// Tap on the profile photo: pick from camera or gallery, then upload.
+  Future<void> _changePhoto() async {
+    final l10n = AppLocalizations.of(context)!;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(l10n.changePhoto, style: Theme.of(sheetContext).textTheme.titleMedium),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(l10n.takePhoto),
+              onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l10n.chooseFromGallery),
+              onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    final XFile? picked;
+    try {
+      picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+        preferredCameraDevice: CameraDevice.front,
+      );
+    } catch (_) {
+      // Camera / photos permission refused, or no camera.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.photoAccessDenied)));
+      }
+      return;
+    }
+    if (picked == null || !mounted) return;
+
+    setState(() => _photoUploading = true);
+    try {
+      final result = await ref.read(profileRepositoryProvider).uploadPhoto(picked.path, fileName: picked.name);
+      ref.read(attendanceStatusProvider.notifier).setPhoto(path: result.path, url: result.url);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.photoUpdated)));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_photoError(e, l10n))));
+      }
+    } finally {
+      if (mounted) setState(() => _photoUploading = false);
+    }
+  }
+
+  static String _photoError(Object e, AppLocalizations l10n) {
+    if (e is DioException) {
+      final data = e.response?.data;
+      if (e.response?.statusCode == 422 && data is Map) {
+        final errors = data['errors'];
+        if (errors is Map && errors['image'] is List && (errors['image'] as List).isNotEmpty) {
+          return (errors['image'] as List).first.toString();
+        }
+      }
+      if (e.response?.statusCode == 413) return l10n.photoTooLarge;
+    }
+    return l10n.photoUploadFailed;
   }
 
   Future<void> _handlePunch({
@@ -322,6 +404,9 @@ class _MyAttendanceScreenState extends ConsumerState<MyAttendanceScreen> {
     final profileWidget = ProfileHeaderCard(
       employee: statusState.employee,
       loading: statusState.initialLoading,
+      onChangePhoto: _changePhoto,
+      photoUploading: _photoUploading,
+      changePhotoLabel: l10n.changePhoto,
     );
 
     final showLocation = ref.watch(showTodayLocationProvider);

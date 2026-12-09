@@ -693,4 +693,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderNotNow => 'Not now';
+
+  @override
+  String get changePhoto => 'Change profile photo';
+
+  @override
+  String get takePhoto => 'Take a photo';
+
+  @override
+  String get chooseFromGallery => 'Choose from gallery';
+
+  @override
+  String get photoUpdated => 'Profile photo updated';
+
+  @override
+  String get photoUploadFailed =>
+      'Could not update your photo. Please try again.';
+
+  @override
+  String get photoTooLarge =>
+      'This photo is too large. Please choose a smaller one.';
+
+  @override
+  String get photoAccessDenied =>
+      'Allow camera or photo access in your phone settings to change your photo.';
 }

@@ -37,9 +37,6 @@ class Employee {
     this.branch,
   });
 
-  String get displayName => nameEn ?? '${firstNameEn ?? ''} ${lastNameEn ?? ''}'.trim();
-  String? get resolvedPosition => positionName ?? position;
-
   /// The photo to show, or null: the server's full URL when it sends one,
   /// otherwise the stored path joined to the storage base (older servers).
   String? get photoUrl {
@@ -51,6 +48,28 @@ class Employee {
     final base = ApiConstants.storageBaseUrl.replaceFirst(RegExp(r'/+$'), '');
     return '$base/${path.replaceFirst(RegExp(r'^/+'), '')}';
   }
+
+  /// This employee with a new photo (after an upload).
+  Employee withPhoto({required String? path, String? url}) => Employee(
+        id: id,
+        companyId: companyId,
+        userId: userId,
+        employeeId: employeeId,
+        firstNameEn: firstNameEn,
+        lastNameEn: lastNameEn,
+        nameEn: nameEn,
+        nameKh: nameKh,
+        gender: gender,
+        position: position,
+        positionName: positionName,
+        branchId: branchId,
+        profileImage: path,
+        profileImageUrl: url,
+        branch: branch,
+      );
+
+  String get displayName => nameEn ?? '${firstNameEn ?? ''} ${lastNameEn ?? ''}'.trim();
+  String? get resolvedPosition => positionName ?? position;
 
   factory Employee.fromJson(Map<String, dynamic> json) {
     return Employee(

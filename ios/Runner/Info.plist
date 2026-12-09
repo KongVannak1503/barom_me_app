@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a new profile photo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a profile photo from your photos.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock BAROM.ME with Face ID.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
