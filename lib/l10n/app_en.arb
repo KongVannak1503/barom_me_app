@@ -186,5 +186,8 @@
   "filterCustomRange": "Custom range…",
   "clearFilters": "Clear filters",
   "noRequestsMatchFilters": "No requests match these filters",
-  "changePasswordUnavailable": "Changing your password is not available yet. Please try again later."
+  "changePasswordUnavailable": "Changing your password is not available yet. Please try again later.",
+  "settingsAccount": "Account",
+  "settingsSecurity": "Security",
+  "settingsPreferences": "Preferences"
 }

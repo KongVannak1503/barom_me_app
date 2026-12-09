@@ -1213,6 +1213,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changing your password is not available yet. Please try again later.'**
   String get changePasswordUnavailable;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @settingsSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSecurity;
+
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferences;
 }
 
 class _AppLocalizationsDelegate

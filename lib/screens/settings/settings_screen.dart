@@ -13,7 +13,7 @@ import '../../providers/theme_provider.dart';
 import '../../services/app_lock_service.dart';
 import '../../services/barom_api.dart';
 import '../../extensions/translations_extension.dart';
-import '../../themes/app_colors.dart';
+import '../../widgets/settings/settings_list.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -40,145 +40,134 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final showLocation = ref.watch(showTodayLocationProvider);
     final l10n = AppLocalizations.of(context)!;
 
+    final appLockOn = appLock?.enabled == true;
+    final ios = settingsUseIosStyle(context);
+
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('settings', l10n.settings))),
+      backgroundColor: settingsBackground(context),
+      appBar: AppBar(
+        title: Text(context.tr('settings', l10n.settings)),
+        backgroundColor: settingsBackground(context),
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: ios ? 0 : null,
+      ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.only(top: ios ? 16 : 0, bottom: 32),
         children: [
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.language, color: AppColors.primary),
-              title: Text(context.tr('language', l10n.language)),
-              subtitle: Text(locale.languageCode == 'km'
-                  ? l10n.khmer
-                  : l10n.english),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showLanguagePicker(context),
-            ),
+          SettingsSection(
+            title: l10n.settingsAccount,
+            children: [
+              SettingsTile(
+                icon: Icons.key_outlined,
+                iconColor: const Color(0xFF8E8E93),
+                title: l10n.changePassword,
+                subtitle: ios ? null : l10n.changePasswordSubtitle,
+                onTap: () => context.go('/settings/change-password'),
+              ),
+              SettingsTile(
+                icon: Icons.telegram,
+                iconColor: const Color(0xFF29A9EB),
+                title: context.tr('telegram', l10n.telegram),
+                subtitle: ios ? null : context.tr('connect_telegram_for_notifications', l10n.connectTelegramForNotifications),
+                onTap: () => context.go('/settings/telegram'),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.telegram, color: AppColors.primary),
-              title: Text(context.tr('telegram', l10n.telegram)),
-              subtitle: Text(context.tr('connect_telegram_for_notifications', l10n.connectTelegramForNotifications)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('/settings/telegram'),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.key_outlined, color: AppColors.primary),
-              title: Text(l10n.changePassword),
-              subtitle: Text(l10n.changePasswordSubtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('/settings/change-password'),
-            ),
-          ),          const SizedBox(height: 8),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.lock_outline, color: AppColors.primary),
-                  title: Text(l10n.appLock),
-                  subtitle: Text(appLock?.enabled == true
-                      ? (appLock?.biometricEnabled == true
-                          ? l10n.pinAndBiometricsLabel
-                          : l10n.pinLabel)
-                      : l10n.lockAppWithPinAndBiometrics),
-                  trailing: Switch(
-                    value: appLock?.enabled == true,
-                    onChanged: (value) {
-                      if (value) {
-                        context.go('/settings/app-lock');
-                      } else {
-                        _confirmDisableLock(context, ref);
-                      }
-                    },
-                  ),
+          SettingsSection(
+            title: l10n.settingsSecurity,
+            footer: appLockOn ? null : l10n.lockAppWithPinAndBiometrics,
+            children: [
+              SettingsTile(
+                icon: Icons.lock_outline,
+                iconColor: const Color(0xFF34C759),
+                title: l10n.appLock,
+                subtitle: ios || !appLockOn
+                    ? null
+                    : (appLock?.biometricEnabled == true ? l10n.pinAndBiometricsLabel : l10n.pinLabel),
+                switchValue: appLockOn,
+                onSwitchChanged: (value) {
+                  if (value) {
+                    context.go('/settings/app-lock');
+                  } else {
+                    _confirmDisableLock(context, ref);
+                  }
+                },
+              ),
+              if (appLockOn) ...[
+                SettingsTile(
+                  icon: Icons.password,
+                  iconColor: const Color(0xFF8E8E93),
+                  title: l10n.changePin,
+                  onTap: () => context.go('/settings/app-lock'),
                 ),
-                if (appLock?.enabled == true) ...[
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.password, color: AppColors.primary),
-                    title: Text(l10n.changePin),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.go('/settings/app-lock'),
-                  ),
-                ],
-                if (appLock?.enabled == true) ...[
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.fingerprint, color: AppColors.primary),
-                    title: Text(l10n.useFaceFingerprint),
-                    subtitle: appLock?.biometricAvailable == true
-                        ? null
-                        : Text(l10n.noBiometricsAvailable),
-                    trailing: Switch(
-                      value: appLock?.biometricEnabled == true,
-                      onChanged: appLock?.biometricAvailable == true
-                          ? (value) => ref
-                              .read(appLockProvider.notifier)
-                              .setBiometricEnabled(value)
-                          : null,
-                    ),
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.settings_input_antenna, color: AppColors.primary),
-                    title: Text(l10n.manageBiometrics),
-                    subtitle: Text(l10n.openPhoneSecurityToEnroll),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _manageBiometrics(context),
-                  ),
-                ],
+                SettingsTile(
+                  icon: Icons.fingerprint,
+                  iconColor: const Color(0xFFFF3B30),
+                  title: l10n.useFaceFingerprint,
+                  subtitle: appLock?.biometricAvailable == true ? null : l10n.noBiometricsAvailable,
+                  switchValue: appLock?.biometricEnabled == true,
+                  onSwitchChanged: appLock?.biometricAvailable == true
+                      ? (value) => ref.read(appLockProvider.notifier).setBiometricEnabled(value)
+                      : null,
+                ),
+                SettingsTile(
+                  icon: Icons.settings_input_antenna,
+                  iconColor: const Color(0xFF5856D6),
+                  title: l10n.manageBiometrics,
+                  subtitle: ios ? null : l10n.openPhoneSecurityToEnroll,
+                  onTap: () => _manageBiometrics(context),
+                ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.palette, color: AppColors.primary),
-              title: Text(l10n.theme),
-              subtitle: Text(_themeModeLabel(themeMode, l10n)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showThemePicker(context),
-            ),
+          SettingsSection(
+            title: l10n.settingsPreferences,
+            children: [
+              SettingsTile(
+                icon: Icons.language,
+                iconColor: const Color(0xFF007AFF),
+                title: context.tr('language', l10n.language),
+                value: locale.languageCode == 'km' ? l10n.khmer : l10n.english,
+                onTap: () => _showLanguagePicker(context),
+              ),
+              SettingsTile(
+                icon: Icons.palette_outlined,
+                iconColor: const Color(0xFFAF52DE),
+                title: l10n.theme,
+                value: _themeModeLabel(themeMode, l10n),
+                onTap: () => _showThemePicker(context),
+              ),
+              SettingsTile(
+                icon: Icons.view_agenda_outlined,
+                iconColor: const Color(0xFFFF9500),
+                title: l10n.attendanceTemplate,
+                value: _templateLabel(template, l10n),
+                onTap: () => _showTemplatePicker(context),
+              ),
+              SettingsTile(
+                icon: Icons.map_outlined,
+                iconColor: const Color(0xFF34C759),
+                title: l10n.showTodaysLocation,
+                subtitle: ios ? null : l10n.showTodaysLocationSubtitle,
+                switchValue: showLocation,
+                onSwitchChanged: (show) => ref.read(showTodayLocationProvider.notifier).set(show),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.view_agenda, color: AppColors.primary),
-              title: Text(l10n.attendanceTemplate),
-              subtitle: Text(_templateLabel(template, l10n)),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showTemplatePicker(context),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: SwitchListTile(
-              secondary: const Icon(Icons.map_outlined, color: AppColors.primary),
-              title: Text(l10n.showTodaysLocation),
-              subtitle: Text(l10n.showTodaysLocationSubtitle),
-              value: showLocation,
-              onChanged: (show) => ref.read(showTodayLocationProvider.notifier).set(show),
-            ),
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () async {
-                final api = BaromApi();
-                await api.storage.deleteAll();
-                setSession(ref, false);
-                if (context.mounted) context.go('/login');
-              },
-              icon: const Icon(Icons.logout, color: AppColors.danger),
-              label: Text(l10n.signOut, style: const TextStyle(color: AppColors.danger)),
-            ),
+          SettingsSection(
+            children: [
+              SettingsTile(
+                key: const Key('settings-sign-out'),
+                title: l10n.signOut,
+                destructive: true,
+                onTap: () async {
+                  final api = BaromApi();
+                  await api.storage.deleteAll();
+                  setSession(ref, false);
+                  if (context.mounted) context.go('/login');
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -187,38 +176,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _showLanguagePicker(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
-    final current = ref.read(localeProvider).languageCode;
-    final selected = await showDialog<String>(
+    final selected = await showSettingsPicker<String>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(l10n.language),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, 'en'),
-            child: Row(
-              children: [
-                Icon(current == 'en'
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
-                const SizedBox(width: 12),
-                Text(l10n.english),
-              ],
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, 'km'),
-            child: Row(
-              children: [
-                Icon(current == 'km'
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
-                const SizedBox(width: 12),
-                Text(l10n.khmer),
-              ],
-            ),
-          ),
-        ],
-      ),
+      title: l10n.language,
+      current: ref.read(localeProvider).languageCode,
+      cancelLabel: l10n.cancel,
+      options: [
+        SettingsOption('en', l10n.english),
+        SettingsOption('km', l10n.khmer),
+      ],
     );
     if (selected != null) {
       await ref.read(localeProvider.notifier).setLocale(selected);
@@ -227,50 +193,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _showThemePicker(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
-    final current = ref.read(themeProvider);
-    final selected = await showDialog<ThemeMode>(
+    final selected = await showSettingsPicker<ThemeMode>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(l10n.theme),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, ThemeMode.system),
-            child: Row(
-              children: [
-                Icon(current == ThemeMode.system
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
-                const SizedBox(width: 12),
-                Text(l10n.systemTheme),
-              ],
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, ThemeMode.light),
-            child: Row(
-              children: [
-                Icon(current == ThemeMode.light
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
-                const SizedBox(width: 12),
-                Text(l10n.lightMode),
-              ],
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, ThemeMode.dark),
-            child: Row(
-              children: [
-                Icon(current == ThemeMode.dark
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
-                const SizedBox(width: 12),
-                Text(l10n.darkMode),
-              ],
-            ),
-          ),
-        ],
-      ),
+      title: l10n.theme,
+      current: ref.read(themeProvider),
+      cancelLabel: l10n.cancel,
+      options: [
+        SettingsOption(ThemeMode.system, l10n.systemTheme),
+        SettingsOption(ThemeMode.light, l10n.lightMode),
+        SettingsOption(ThemeMode.dark, l10n.darkMode),
+      ],
     );
     if (selected != null) {
       await ref.read(themeProvider.notifier).setThemeMode(selected);
@@ -290,62 +222,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _showTemplatePicker(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
-    final current = ref.read(attendanceTemplateProvider);
-    final selected = await showDialog<AttendanceScreenTemplate>(
+    final selected = await showSettingsPicker<AttendanceScreenTemplate>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(l10n.attendanceTemplate),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, AttendanceScreenTemplate.classic),
-            child: Row(
-              children: [
-                Icon(current == AttendanceScreenTemplate.classic
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
-                const SizedBox(width: 12),
-                Text(l10n.classicTemplate),
-              ],
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, AttendanceScreenTemplate.punchFirst),
-            child: Row(
-              children: [
-                Icon(current == AttendanceScreenTemplate.punchFirst
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
-                const SizedBox(width: 12),
-                Text(l10n.punchFirstTemplate),
-              ],
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, AttendanceScreenTemplate.compact),
-            child: Row(
-              children: [
-                Icon(current == AttendanceScreenTemplate.compact
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
-                const SizedBox(width: 12),
-                Text(l10n.compactTemplate),
-              ],
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, AttendanceScreenTemplate.sessions),
-            child: Row(
-              children: [
-                Icon(current == AttendanceScreenTemplate.sessions
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_off),
-                const SizedBox(width: 12),
-                Text(l10n.sessionsTemplate),
-              ],
-            ),
-          ),
-        ],
-      ),
+      title: l10n.attendanceTemplate,
+      current: ref.read(attendanceTemplateProvider),
+      cancelLabel: l10n.cancel,
+      options: [
+        SettingsOption(AttendanceScreenTemplate.classic, l10n.classicTemplate),
+        SettingsOption(AttendanceScreenTemplate.punchFirst, l10n.punchFirstTemplate),
+        SettingsOption(AttendanceScreenTemplate.compact, l10n.compactTemplate),
+        SettingsOption(AttendanceScreenTemplate.sessions, l10n.sessionsTemplate),
+      ],
     );
     if (selected != null) {
       await ref.read(attendanceTemplateProvider.notifier).setTemplate(selected);

@@ -600,4 +600,13 @@ class AppLocalizationsKm extends AppLocalizations {
   @override
   String get changePasswordUnavailable =>
       'មិនទាន់អាចប្ដូរពាក្យសម្ងាត់បាននៅឡើយទេ។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។';
+
+  @override
+  String get settingsAccount => 'គណនី';
+
+  @override
+  String get settingsSecurity => 'សុវត្ថិភាព';
+
+  @override
+  String get settingsPreferences => 'ចំណូលចិត្ត';
 }

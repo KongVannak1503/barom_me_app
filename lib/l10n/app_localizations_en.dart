@@ -594,4 +594,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get changePasswordUnavailable =>
       'Changing your password is not available yet. Please try again later.';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsSecurity => 'Security';
+
+  @override
+  String get settingsPreferences => 'Preferences';
 }
