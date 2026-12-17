@@ -686,4 +686,17 @@ class AppLocalizationsKm extends AppLocalizations {
   String reminderCheckOutNowBody(String session, String time) {
     return 'ដល់ម៉ោងចេញវេន$session: $time';
   }
+
+  @override
+  String get reminderOnTimeDialogTitle => 'អនុញ្ញាតការរំលឹកទាន់ពេល?';
+
+  @override
+  String get reminderOnTimeDialogBody =>
+      'បើគ្មាន \"Alarms & reminders\" ទេ Android អាចបង្ហាញការរំលឹកយឺតរហូតដល់មួយម៉ោង។ សូមអនុញ្ញាតនៅអេក្រង់បន្ទាប់។';
+
+  @override
+  String get reminderAllow => 'អនុញ្ញាត';
+
+  @override
+  String get reminderNotNow => 'ពេលក្រោយ';
 }

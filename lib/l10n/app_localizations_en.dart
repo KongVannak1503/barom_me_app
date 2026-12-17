@@ -680,4 +680,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String reminderCheckOutNowBody(String session, String time) {
     return '$session check-out time: $time';
   }
+
+  @override
+  String get reminderOnTimeDialogTitle => 'Allow on-time reminders?';
+
+  @override
+  String get reminderOnTimeDialogBody =>
+      'Without \"Alarms & reminders\", Android may show a reminder up to an hour late. Allow it on the next screen.';
+
+  @override
+  String get reminderAllow => 'Allow';
+
+  @override
+  String get reminderNotNow => 'Not now';
 }

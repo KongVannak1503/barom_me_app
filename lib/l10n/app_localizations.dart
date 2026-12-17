@@ -1363,6 +1363,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{session} check-out time: {time}'**
   String reminderCheckOutNowBody(String session, String time);
+
+  /// No description provided for @reminderOnTimeDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow on-time reminders?'**
+  String get reminderOnTimeDialogTitle;
+
+  /// No description provided for @reminderOnTimeDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Without \"Alarms & reminders\", Android may show a reminder up to an hour late. Allow it on the next screen.'**
+  String get reminderOnTimeDialogBody;
+
+  /// No description provided for @reminderAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get reminderAllow;
+
+  /// No description provided for @reminderNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get reminderNotNow;
 }
 
 class _AppLocalizationsDelegate

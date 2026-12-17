@@ -26,9 +26,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBindingObserver {
-  /// Android "Alarms & reminders" allowed (reminders at the exact minute).
-  bool _onTime = true;
-
   @override
   void initState() {
     super.initState();
@@ -51,9 +48,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
     if (state == AppLifecycleState.resumed) _checkOnTime();
   }
 
-  Future<void> _checkOnTime() async {
+  /// Android "Alarms & reminders": shown in the list when missing, and a
+  /// change re-plans the reminders (see reminderOnTimeProvider).
+  Future<bool> _checkOnTime() async {
     final onTime = await ReminderService.instance.canBeOnTime();
-    if (mounted && onTime != _onTime) setState(() => _onTime = onTime);
+    if (mounted) ref.read(reminderOnTimeProvider.notifier).state = onTime;
+    return onTime;
   }
 
   @override
@@ -64,6 +64,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
     final template = ref.watch(attendanceTemplateProvider);
     final showLocation = ref.watch(showTodayLocationProvider);
     final reminders = ref.watch(reminderSettingsProvider);
+    final onTime = ref.watch(reminderOnTimeProvider) ?? true;
     final l10n = AppLocalizations.of(context)!;
 
     final appLockOn = appLock?.enabled == true;
@@ -224,7 +225,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
                   value: _soundLabel(reminders.sound, l10n),
                   onTap: _pickSound,
                 ),
-              if (reminders.anyOn && !_onTime)
+              if (reminders.anyOn && !onTime)
                 SettingsTile(
                   icon: Icons.schedule,
                   iconColor: const Color(0xFFFF3B30),
@@ -265,7 +266,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
       return;
     }
     await ref.read(reminderSettingsProvider.notifier).update(next);
-    if (turningOn) _checkOnTime();
+    // Android 14+ does not allow exact alarms by default: without them a
+    // reminder can come up to an hour late, so explain and offer the switch.
+    if (turningOn && !await _checkOnTime() && mounted) {
+      final l10n = AppLocalizations.of(context)!;
+      final allow = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(l10n.reminderOnTimeDialogTitle),
+          content: Text(l10n.reminderOnTimeDialogBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.reminderNotNow)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.reminderAllow)),
+          ],
+        ),
+      );
+      if (allow == true) await ReminderService.instance.requestOnTime();
+    }
   }
 
   String _minutesLabel(int minutes, AppLocalizations l10n) =>

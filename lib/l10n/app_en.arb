@@ -215,5 +215,9 @@
   "reminderCheckOutBody": "{session} check-out at {time} — in {minutes} min",
   "@reminderCheckOutBody": {"placeholders": {"session": {"type": "String"}, "time": {"type": "String"}, "minutes": {"type": "int"}}},
   "reminderCheckOutNowBody": "{session} check-out time: {time}",
-  "@reminderCheckOutNowBody": {"placeholders": {"session": {"type": "String"}, "time": {"type": "String"}}}
+  "@reminderCheckOutNowBody": {"placeholders": {"session": {"type": "String"}, "time": {"type": "String"}}},
+  "reminderOnTimeDialogTitle": "Allow on-time reminders?",
+  "reminderOnTimeDialogBody": "Without \"Alarms & reminders\", Android may show a reminder up to an hour late. Allow it on the next screen.",
+  "reminderAllow": "Allow",
+  "reminderNotNow": "Not now"
 }

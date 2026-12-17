@@ -46,11 +46,17 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
 final reminderSettingsProvider =
     NotifierProvider<ReminderSettingsNotifier, ReminderSettings>(ReminderSettingsNotifier.new);
 
+/// Android "Alarms & reminders" allowed, as last checked (Settings checks it on
+/// open and on return from the phone's settings). A change re-plans the
+/// reminders, so they become on-time as soon as it is allowed.
+final reminderOnTimeProvider = StateProvider<bool?>((ref) => null);
+
 /// Keeps the phone's reminders in step with the settings, today's shift and
 /// today's punches. Watched once at app level (app.dart); re-runs whenever one
 /// of them changes, and replaces the whole set each time.
 final reminderSchedulerProvider = Provider<void>((ref) {
   final settings = ref.watch(reminderSettingsProvider);
+  ref.watch(reminderOnTimeProvider);
   final languageCode = ref.watch(localeProvider).languageCode;
   final status = ref.watch(attendanceStatusProvider.select((s) => (
         record: s.todayRecord,

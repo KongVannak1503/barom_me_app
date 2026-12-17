@@ -210,5 +210,9 @@
   "reminderCheckInBody": "ចូលវេន{session} ម៉ោង {time} — នៅសល់ {minutes} នាទី",
   "reminderCheckOutTitle": "ដល់ម៉ោងចេញពីការងារ",
   "reminderCheckOutBody": "ចេញវេន{session} ម៉ោង {time} — នៅសល់ {minutes} នាទី",
-  "reminderCheckOutNowBody": "ដល់ម៉ោងចេញវេន{session}: {time}"
+  "reminderCheckOutNowBody": "ដល់ម៉ោងចេញវេន{session}: {time}",
+  "reminderOnTimeDialogTitle": "អនុញ្ញាតការរំលឹកទាន់ពេល?",
+  "reminderOnTimeDialogBody": "បើគ្មាន \"Alarms & reminders\" ទេ Android អាចបង្ហាញការរំលឹកយឺតរហូតដល់មួយម៉ោង។ សូមអនុញ្ញាតនៅអេក្រង់បន្ទាប់។",
+  "reminderAllow": "អនុញ្ញាត",
+  "reminderNotNow": "ពេលក្រោយ"
 }
