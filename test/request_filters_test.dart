@@ -13,6 +13,7 @@ import 'package:barom_me_app/repositories/leave_repository.dart';
 import 'package:barom_me_app/repositories/outside_work_repository.dart';
 import 'package:barom_me_app/screens/leaves/my_leaves_screen.dart';
 import 'package:barom_me_app/screens/outside_work/my_outside_work_screen.dart';
+import 'package:barom_me_app/widgets/common/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -105,6 +106,12 @@ class _FakeOutsideWorkRepository extends OutsideWorkRepository {
 
   _FakeOutsideWorkRepository(this.all);
 
+  /// The list saved from the last visit (null = first visit).
+  PaginatedResponse<OutsideWorkRequest>? saved;
+
+  /// While set, answers wait for it.
+  Completer<void>? hold;
+
   @override
   Future<PaginatedResponse<OutsideWorkRequest>> getMyRequests({
     int page = 1,
@@ -112,13 +119,15 @@ class _FakeOutsideWorkRepository extends OutsideWorkRepository {
     RequestFilter filter = const RequestFilter(),
   }) async {
     filtersSent.add(filter);
+    final h = hold;
+    if (h != null) await h.future;
     final data =
         all.where((r) => _matches(filter, status: r.status, start: r.startDate, end: r.endDate)).toList();
     return PaginatedResponse(data: data, currentPage: 1, lastPage: 1, total: data.length, perPage: 20);
   }
 
   @override
-  PaginatedResponse<OutsideWorkRequest>? peekMyRequests() => null;
+  PaginatedResponse<OutsideWorkRequest>? peekMyRequests() => saved;
 }
 
 Widget _app(List<Override> overrides, Widget home) => ProviderScope(
@@ -304,6 +313,34 @@ void main() {
       await tester.pumpAndSettle();
       return repo;
     }
+
+    testWidgets('skeleton on the first visit only; later an empty list shows at once', (tester) async {
+      // First visit: nothing saved, the answer is slow.
+      final repo = _FakeOutsideWorkRepository([])..hold = Completer<void>();
+      await tester.pumpWidget(
+          _app([outsideWorkRepositoryProvider.overrideWithValue(repo)], const MyOutsideWorkScreen()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(SkeletonList), findsOneWidget);
+      repo.hold!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('No outside work requests yet'), findsOneWidget);
+
+      // Next app start: the empty list was saved; still slow to answer.
+      final again = _FakeOutsideWorkRepository([])
+        ..saved = PaginatedResponse(data: const [], currentPage: 1, lastPage: 1, total: 0, perPage: 20)
+        ..hold = Completer<void>();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+          _app([outsideWorkRepositoryProvider.overrideWithValue(again)], const MyOutsideWorkScreen()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(SkeletonList), findsNothing);
+      expect(find.byKey(const Key('outside-work-list-loading')), findsNothing);
+      expect(find.text('No outside work requests yet'), findsOneWidget);
+      again.hold!.complete();
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('has status and date filters but no leave type filter', (tester) async {
       await open(tester);

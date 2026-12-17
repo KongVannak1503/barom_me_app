@@ -112,7 +112,9 @@ class _MyOutsideWorkScreenState extends ConsumerState<MyOutsideWorkScreen> {
   Widget _buildBody(OutsideWorkState state) {
     final l10n = AppLocalizations.of(context)!;
     final filtering = state.filter.isActive;
-    if (state.isLoading && state.requests.isEmpty && !filtering) {
+    // Skeleton only before the list was ever loaded (first visit); later
+    // visits show what was there, even an empty list, while it refreshes.
+    if (state.isLoading && !state.listLoaded && state.requests.isEmpty && !filtering) {
       // A list so pull-to-refresh still works.
       return ListView(children: const [SkeletonList(count: 6)]);
     }
@@ -149,7 +151,7 @@ class _MyOutsideWorkScreenState extends ConsumerState<MyOutsideWorkScreen> {
           onChanged: (f) => ref.read(outsideWorkProvider.notifier).setFilter(f),
         ),
         const SizedBox(height: 12),
-        if (state.requests.isEmpty && state.isLoading)
+        if (state.requests.isEmpty && state.isLoading && !state.listLoaded)
           const Padding(
             key: Key('outside-work-list-loading'),
             padding: EdgeInsets.only(top: 32),

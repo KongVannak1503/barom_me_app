@@ -159,7 +159,9 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
   Widget _buildBody(LeaveState state) {
     final l10n = AppLocalizations.of(context)!;
     // Every state is an always-scrollable list so pull-to-refresh still works.
-    if (state.isLoading && !_hasData(state)) {
+    // Skeleton only before the list was ever loaded (first visit); later
+    // visits show what was there, even an empty list, while it refreshes.
+    if (state.isLoading && !state.listLoaded && !_hasData(state)) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: const [SkeletonList(count: 6)],
@@ -244,7 +246,7 @@ class _MyLeavesScreenState extends ConsumerState<MyLeavesScreen> {
               ),
             ),
           )
-        else if (state.leaves.isEmpty && state.isLoading)
+        else if (state.leaves.isEmpty && state.isLoading && !state.listLoaded)
           const Padding(
             key: Key('leave-list-loading'),
             padding: EdgeInsets.only(top: 32),

@@ -11,6 +11,7 @@ import 'package:barom_me_app/providers/leave_provider.dart';
 import 'package:barom_me_app/repositories/leave_repository.dart';
 import 'package:barom_me_app/screens/leaves/my_leaves_screen.dart';
 import 'package:barom_me_app/services/barom_api.dart';
+import 'package:barom_me_app/widgets/common/skeleton.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -173,6 +174,30 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
   }
+
+  testWidgets('first visit: the loading skeleton', (tester) async {
+    final repo = _FakeLeaveRepository([])..hold = Completer<void>();
+    await pumpScreen(tester, repo);
+    expect(find.byType(SkeletonList), findsOneWidget);
+    repo.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(SkeletonList), findsNothing);
+    expect(find.text('No leave requests yet'), findsOneWidget);
+  });
+
+  testWidgets('seen before with no requests: shown at once, no skeleton or spinner while it refreshes',
+      (tester) async {
+    final repo = _FakeLeaveRepository([])
+      ..saved = _savedScreen()
+      ..hold = Completer<void>();
+    await pumpScreen(tester, repo);
+    expect(find.byType(SkeletonList), findsNothing);
+    expect(find.byKey(const Key('leave-list-loading')), findsNothing);
+    expect(find.text('No leave requests yet'), findsOneWidget);
+    repo.hold!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('No leave requests yet'), findsOneWidget);
+  });
 
   testWidgets('shows entitled and remaining days per leave type', (tester) async {
     final repo = _FakeLeaveRepository([_annual(entitled: 18, remaining: 12.5)]);

@@ -21,6 +21,12 @@ class OutsideWorkState {
   /// Filters for the list (sent to the server).
   final RequestFilter filter;
 
+  /// The list for the current filter has been loaded at least once (or was
+  /// restored from the last visit). Until then the screen shows the loading
+  /// skeleton; after it, even an empty list shows at once ("No requests yet")
+  /// while a refresh runs quietly. A new filter clears it.
+  final bool listLoaded;
+
   const OutsideWorkState({
     this.isLoading = false,
     this.isSubmitting = false,
@@ -30,6 +36,7 @@ class OutsideWorkState {
     this.hasMore = false,
     this.total = 0,
     this.filter = const RequestFilter(),
+    this.listLoaded = false,
   });
 
   OutsideWorkState copyWith({
@@ -41,6 +48,7 @@ class OutsideWorkState {
     bool? hasMore,
     int? total,
     RequestFilter? filter,
+    bool? listLoaded,
     bool clearError = false,
   }) {
     return OutsideWorkState(
@@ -52,6 +60,7 @@ class OutsideWorkState {
       hasMore: hasMore ?? this.hasMore,
       total: total ?? this.total,
       filter: filter ?? this.filter,
+      listLoaded: listLoaded ?? this.listLoaded,
     );
   }
 }
@@ -65,7 +74,7 @@ class OutsideWorkNotifier extends StateNotifier<OutsideWorkState> {
   static OutsideWorkState _fromSaved(OutsideWorkRepository repo) {
     final saved = repo.peekMyRequests();
     if (saved == null) return const OutsideWorkState();
-    return OutsideWorkState(requests: saved.data, hasMore: saved.hasMore, total: saved.total);
+    return OutsideWorkState(requests: saved.data, hasMore: saved.hasMore, total: saved.total, listLoaded: true);
   }
 
   /// Bumped by every first-page load: only the newest one is applied, so a
@@ -85,17 +94,18 @@ class OutsideWorkNotifier extends StateNotifier<OutsideWorkState> {
         currentPage: 1,
         hasMore: result.hasMore,
         total: result.total,
+        listLoaded: true,
       );
     } catch (e) {
       if (!mounted || generation != _generation) return;
-      state = state.copyWith(isLoading: false, error: e.toString());
+      state = state.copyWith(isLoading: false, error: e.toString(), listLoaded: true);
     }
   }
 
   /// Show the list for [filter]: the old list is cleared and loaded again.
   Future<void> setFilter(RequestFilter filter) {
     if (filter == state.filter) return Future.value();
-    state = state.copyWith(filter: filter, requests: const [], currentPage: 1, hasMore: false, total: 0);
+    state = state.copyWith(filter: filter, requests: const [], currentPage: 1, hasMore: false, total: 0, listLoaded: false);
     return refresh();
   }
 

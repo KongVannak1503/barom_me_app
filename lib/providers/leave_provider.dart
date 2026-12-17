@@ -38,6 +38,12 @@ class LeaveState {
   /// are never filtered.
   final RequestFilter filter;
 
+  /// The list for the current filter has been loaded at least once (or was
+  /// restored from the last visit). Until then the screen shows the loading
+  /// skeleton; after it, even an empty list shows at once ("No requests yet")
+  /// while a refresh runs quietly. A new filter clears it.
+  final bool listLoaded;
+
   const LeaveState({
     this.isLoading = false,
     this.isSubmitting = false,
@@ -52,6 +58,7 @@ class LeaveState {
     this.listFailed = false,
     this.listError,
     this.filter = const RequestFilter(),
+    this.listLoaded = false,
   });
 
   LeaveState copyWith({
@@ -68,6 +75,7 @@ class LeaveState {
     bool? listFailed,
     String? listError,
     RequestFilter? filter,
+    bool? listLoaded,
     bool clearError = false,
     bool clearListError = false,
   }) {
@@ -85,6 +93,7 @@ class LeaveState {
       listFailed: listFailed ?? this.listFailed,
       listError: clearListError ? null : listError ?? this.listError,
       filter: filter ?? this.filter,
+      listLoaded: listLoaded ?? this.listLoaded,
     );
   }
 }
@@ -105,6 +114,7 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
       entitlements: saved.entitlements,
       hasMore: saved.leaves.hasMore,
       total: saved.leaves.total,
+      listLoaded: true,
     );
   }
 
@@ -134,6 +144,7 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
       hasMore: false,
       total: 0,
       listFailed: false,
+      listLoaded: false,
       clearListError: true,
     );
     return refresh();
@@ -247,6 +258,7 @@ class LeaveNotifier extends StateNotifier<LeaveState> {
       currentPage: leaves != null ? 1 : null,
       hasMore: leaves?.hasMore,
       total: leaves?.total,
+      listLoaded: true,
       listFailed: leavesError != null,
       listError: leavesError?.toString(),
       clearListError: leavesError == null,
