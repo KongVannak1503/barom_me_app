@@ -693,4 +693,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderNotNow => 'Not now';
+
+  @override
+  String festivalHappy(String name) {
+    return 'Happy $name!';
+  }
+
+  @override
+  String get festivalDefaultMessage =>
+      'Wishing you and your family joy, health and prosperity.';
+
+  @override
+  String get festivalClose => 'Close';
+
+  @override
+  String get festivalHide => 'Turn off festival theme';
+
+  @override
+  String get festivalShow => 'Turn on festival theme';
 }

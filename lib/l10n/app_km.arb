@@ -214,5 +214,10 @@
   "reminderOnTimeDialogTitle": "អនុញ្ញាតការរំលឹកទាន់ពេល?",
   "reminderOnTimeDialogBody": "បើគ្មាន \"Alarms & reminders\" ទេ Android អាចបង្ហាញការរំលឹកយឺតរហូតដល់មួយម៉ោង។ សូមអនុញ្ញាតនៅអេក្រង់បន្ទាប់។",
   "reminderAllow": "អនុញ្ញាត",
-  "reminderNotNow": "ពេលក្រោយ"
+  "reminderNotNow": "ពេលក្រោយ",
+  "festivalHappy": "រីករាយ{name}!",
+  "festivalDefaultMessage": "សូមជូនពរអ្នក និងក្រុមគ្រួសារ ជួបតែសេចក្តីសុខ សុខភាពល្អ និងវិបុលសម្បត្តិ។",
+  "festivalClose": "បិទ",
+  "festivalHide": "បិទរចនាបថពិធីបុណ្យ",
+  "festivalShow": "បើករចនាបថពិធីបុណ្យ"
 }

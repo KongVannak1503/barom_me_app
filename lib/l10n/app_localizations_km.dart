@@ -699,4 +699,22 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get reminderNotNow => 'ពេលក្រោយ';
+
+  @override
+  String festivalHappy(String name) {
+    return 'រីករាយ$name!';
+  }
+
+  @override
+  String get festivalDefaultMessage =>
+      'សូមជូនពរអ្នក និងក្រុមគ្រួសារ ជួបតែសេចក្តីសុខ សុខភាពល្អ និងវិបុលសម្បត្តិ។';
+
+  @override
+  String get festivalClose => 'បិទ';
+
+  @override
+  String get festivalHide => 'បិទរចនាបថពិធីបុណ្យ';
+
+  @override
+  String get festivalShow => 'បើករចនាបថពិធីបុណ្យ';
 }

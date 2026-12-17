@@ -16,6 +16,9 @@ import 'services/auth_interceptor.dart';
 import 'services/barom_api.dart';
 import 'themes/app_theme.dart';
 import 'widgets/common/environment_banner.dart';
+import 'providers/festival_provider.dart';
+import 'widgets/festival/festival_looks.dart';
+import 'widgets/festival/festival_overlay.dart';
 
 class BaromMeApp extends ConsumerStatefulWidget {
   const BaromMeApp({super.key});
@@ -54,12 +57,15 @@ class _BaromMeAppState extends ConsumerState<BaromMeApp> {
     ref.watch(translationsProvider);
     // Check-in / check-out reminders follow the shift, punches and settings.
     ref.watch(reminderSchedulerProvider);
+    // Festival style (Christmas, Water Festival…): top bar and navigation colours.
+    final festival = ref.watch(festivalProvider);
+    final look = session && festival.visible ? lookFor(festival.theme!.theme) : null;
 
     return MaterialApp.router(
       title: 'BAROM.ME',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
+      theme: look == null ? AppTheme.light : festiveTheme(AppTheme.light, look),
+      darkTheme: look == null ? AppTheme.dark : festiveTheme(AppTheme.dark, look),
       themeMode: themeMode,
       locale: locale,
       supportedLocales: const [Locale('en'), Locale('km')],
@@ -87,6 +93,8 @@ class _BaromMeAppState extends ConsumerState<BaromMeApp> {
     return Stack(
       children: [
         if (child != null) child,
+        // Company festival greeting (Water Festival, Christmas…), signed-in only.
+        if (session && !showLock) const FestivalOverlay(),
         if (showLock) const AppLockScreen(),
         ValueListenableBuilder<AppUpdateInfo?>(
           valueListenable: AppUpdateService.status,

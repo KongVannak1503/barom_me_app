@@ -1387,6 +1387,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not now'**
   String get reminderNotNow;
+
+  /// No description provided for @festivalHappy.
+  ///
+  /// In en, this message translates to:
+  /// **'Happy {name}!'**
+  String festivalHappy(String name);
+
+  /// No description provided for @festivalDefaultMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Wishing you and your family joy, health and prosperity.'**
+  String get festivalDefaultMessage;
+
+  /// No description provided for @festivalClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get festivalClose;
+
+  /// No description provided for @festivalHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off festival theme'**
+  String get festivalHide;
+
+  /// No description provided for @festivalShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on festival theme'**
+  String get festivalShow;
 }
 
 class _AppLocalizationsDelegate
