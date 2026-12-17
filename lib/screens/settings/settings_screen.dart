@@ -4,14 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'dart:io' show Platform;
 import '../../l10n/app_localizations.dart';
 import '../../models/attendance_screen_template.dart';
+import '../../models/reminder_settings.dart';
 import '../../providers/app_lock_provider.dart';
 import '../../providers/attendance_template_provider.dart';
 import '../../providers/locale_provider.dart';
+import '../../providers/reminder_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/show_today_location_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../services/app_lock_service.dart';
 import '../../services/barom_api.dart';
+import '../../services/reminder_service.dart';
 import '../../extensions/translations_extension.dart';
 import '../../widgets/settings/settings_list.dart';
 
@@ -22,13 +25,35 @@ class SettingsScreen extends ConsumerStatefulWidget {
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBindingObserver {
+  /// Android "Alarms & reminders" allowed (reminders at the exact minute).
+  bool _onTime = true;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(appLockProvider.notifier).refreshBiometricAvailability();
+      _checkOnTime();
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back from the phone's settings: the permission may have changed.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkOnTime();
+  }
+
+  Future<void> _checkOnTime() async {
+    final onTime = await ReminderService.instance.canBeOnTime();
+    if (mounted && onTime != _onTime) setState(() => _onTime = onTime);
   }
 
   @override
@@ -38,6 +63,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final themeMode = ref.watch(themeProvider);
     final template = ref.watch(attendanceTemplateProvider);
     final showLocation = ref.watch(showTodayLocationProvider);
+    final reminders = ref.watch(reminderSettingsProvider);
     final l10n = AppLocalizations.of(context)!;
 
     final appLockOn = appLock?.enabled == true;
@@ -155,6 +181,60 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           SettingsSection(
+            title: l10n.reminders,
+            footer: l10n.remindersFooter,
+            children: [
+              SettingsTile(
+                key: const Key('settings-reminder-check-in'),
+                icon: Icons.alarm,
+                iconColor: const Color(0xFFFF9500),
+                title: l10n.reminderBeforeCheckIn,
+                switchValue: reminders.checkIn,
+                onSwitchChanged: (on) => _setReminders(reminders.copyWith(checkIn: on), turningOn: on),
+              ),
+              if (reminders.checkIn)
+                SettingsTile(
+                  icon: Icons.timer_outlined,
+                  iconColor: const Color(0xFF8E8E93),
+                  title: l10n.reminderHowEarly,
+                  value: _minutesLabel(reminders.checkInMinutes, l10n),
+                  onTap: () => _pickMinutes(checkIn: true),
+                ),
+              SettingsTile(
+                key: const Key('settings-reminder-check-out'),
+                icon: Icons.alarm_on,
+                iconColor: const Color(0xFF5856D6),
+                title: l10n.reminderBeforeCheckOut,
+                switchValue: reminders.checkOut,
+                onSwitchChanged: (on) => _setReminders(reminders.copyWith(checkOut: on), turningOn: on),
+              ),
+              if (reminders.checkOut)
+                SettingsTile(
+                  icon: Icons.timer_outlined,
+                  iconColor: const Color(0xFF8E8E93),
+                  title: l10n.reminderHowEarly,
+                  value: _minutesLabel(reminders.checkOutMinutes, l10n),
+                  onTap: () => _pickMinutes(checkIn: false),
+                ),
+              if (reminders.anyOn)
+                SettingsTile(
+                  icon: Icons.volume_up_outlined,
+                  iconColor: const Color(0xFFFF2D55),
+                  title: l10n.reminderSound,
+                  value: _soundLabel(reminders.sound, l10n),
+                  onTap: _pickSound,
+                ),
+              if (reminders.anyOn && !_onTime)
+                SettingsTile(
+                  icon: Icons.schedule,
+                  iconColor: const Color(0xFFFF3B30),
+                  title: l10n.reminderOnTime,
+                  subtitle: l10n.reminderOnTimeSubtitle,
+                  onTap: () => ReminderService.instance.requestOnTime(),
+                ),
+            ],
+          ),
+          SettingsSection(
             children: [
               SettingsTile(
                 key: const Key('settings-sign-out'),
@@ -172,6 +252,69 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  /// Turning a reminder on first asks to show notifications; refused, the
+  /// switch stays off and the reason is shown.
+  Future<void> _setReminders(ReminderSettings next, {required bool turningOn}) async {
+    if (turningOn && !await ReminderService.instance.requestPermission()) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.reminderBlocked)),
+      );
+      return;
+    }
+    await ref.read(reminderSettingsProvider.notifier).update(next);
+    if (turningOn) _checkOnTime();
+  }
+
+  String _minutesLabel(int minutes, AppLocalizations l10n) =>
+      minutes == 0 ? l10n.reminderAtTime : l10n.reminderMinutesBefore(minutes);
+
+  Future<void> _pickMinutes({required bool checkIn}) async {
+    final l10n = AppLocalizations.of(context)!;
+    final current = ref.read(reminderSettingsProvider);
+    final selected = await showSettingsPicker<int>(
+      context: context,
+      title: checkIn ? l10n.reminderBeforeCheckIn : l10n.reminderBeforeCheckOut,
+      current: checkIn ? current.checkInMinutes : current.checkOutMinutes,
+      cancelLabel: l10n.cancel,
+      options: [
+        for (final m in checkIn ? ReminderSettings.checkInChoices : ReminderSettings.checkOutChoices)
+          SettingsOption(m, _minutesLabel(m, l10n)),
+      ],
+    );
+    if (selected == null) return;
+    await ref.read(reminderSettingsProvider.notifier).update(checkIn
+        ? ref.read(reminderSettingsProvider).copyWith(checkInMinutes: selected)
+        : ref.read(reminderSettingsProvider).copyWith(checkOutMinutes: selected));
+  }
+
+  String _soundLabel(ReminderSound sound, AppLocalizations l10n) {
+    switch (sound) {
+      case ReminderSound.soundAndVibrate:
+        return l10n.reminderSoundAndVibrate;
+      case ReminderSound.vibrateOnly:
+        return l10n.reminderVibrateOnly;
+      case ReminderSound.silent:
+        return l10n.reminderSilent;
+    }
+  }
+
+  Future<void> _pickSound() async {
+    final l10n = AppLocalizations.of(context)!;
+    final selected = await showSettingsPicker<ReminderSound>(
+      context: context,
+      title: l10n.reminderSound,
+      current: ref.read(reminderSettingsProvider).sound,
+      cancelLabel: l10n.cancel,
+      options: [
+        for (final s in ReminderSound.values) SettingsOption(s, _soundLabel(s, l10n)),
+      ],
+    );
+    if (selected == null) return;
+    await ref.read(reminderSettingsProvider.notifier)
+        .update(ref.read(reminderSettingsProvider).copyWith(sound: selected));
   }
 
   Future<void> _showLanguagePicker(BuildContext context) async {

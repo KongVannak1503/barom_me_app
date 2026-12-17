@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/api_constants.dart';
 import '../services/barom_api.dart';
+import '../services/reminder_service.dart';
 import '../services/response_cache.dart';
 import 'attendance_provider.dart';
 import 'leave_provider.dart';
@@ -21,6 +22,8 @@ void setSession(WidgetRef ref, bool loggedIn) {
   ref.read(sessionProvider.notifier).state = loggedIn;
   if (!loggedIn) {
     // Drop the previous user's data so the next login starts clean.
+    // Their shift's reminders go too; the next login sets its own.
+    ReminderService.instance.cancelAll();
     ref.invalidate(attendanceStatusProvider);
     ref.invalidate(attendanceHistoryProvider);
     ref.invalidate(leaveProvider);

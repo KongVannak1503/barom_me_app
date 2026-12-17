@@ -609,4 +609,81 @@ class AppLocalizationsKm extends AppLocalizations {
 
   @override
   String get settingsPreferences => 'ចំណូលចិត្ត';
+
+  @override
+  String get evening => 'ល្ងាច';
+
+  @override
+  String get night => 'យប់';
+
+  @override
+  String get reminders => 'ការរំលឹក';
+
+  @override
+  String get remindersFooter =>
+      'ប្រើម៉ោងវេនការងាររបស់អ្នក។ ការរំលឹកត្រូវបានរំលង នៅពេលអ្នកបានចុះវត្តមានរួច។';
+
+  @override
+  String get reminderBeforeCheckIn => 'មុនម៉ោងចូលធ្វើការ';
+
+  @override
+  String get reminderBeforeCheckOut => 'មុនម៉ោងចេញពីការងារ';
+
+  @override
+  String get reminderHowEarly => 'មុនប៉ុន្មាននាទី';
+
+  @override
+  String reminderMinutesBefore(int minutes) {
+    return 'មុន $minutes នាទី';
+  }
+
+  @override
+  String get reminderAtTime => 'ត្រឹមម៉ោង';
+
+  @override
+  String get reminderSound => 'សំឡេង';
+
+  @override
+  String get reminderSoundAndVibrate => 'សំឡេង និងញ័រ';
+
+  @override
+  String get reminderVibrateOnly => 'ញ័រតែប៉ុណ្ណោះ';
+
+  @override
+  String get reminderSilent => 'ស្ងាត់';
+
+  @override
+  String get reminderOnTime => 'ការរំលឹកទាន់ពេល';
+
+  @override
+  String get reminderOnTimeSubtitle =>
+      'អនុញ្ញាត \"Alarms & reminders\" ដើម្បីកុំឲ្យការរំលឹកយឺត';
+
+  @override
+  String get reminderBlocked =>
+      'ការជូនដំណឹងត្រូវបានបិទសម្រាប់ BAROM.ME។ សូមអនុញ្ញាតនៅក្នុងការកំណត់ទូរស័ព្ទ។';
+
+  @override
+  String get reminderChannelName => 'ការរំលឹកចុះវត្តមាន';
+
+  @override
+  String get reminderCheckInTitle => 'ជិតដល់ម៉ោងចូលធ្វើការ';
+
+  @override
+  String reminderCheckInBody(String session, String time, int minutes) {
+    return 'ចូលវេន$session ម៉ោង $time — នៅសល់ $minutes នាទី';
+  }
+
+  @override
+  String get reminderCheckOutTitle => 'ដល់ម៉ោងចេញពីការងារ';
+
+  @override
+  String reminderCheckOutBody(String session, String time, int minutes) {
+    return 'ចេញវេន$session ម៉ោង $time — នៅសល់ $minutes នាទី';
+  }
+
+  @override
+  String reminderCheckOutNowBody(String session, String time) {
+    return 'ដល់ម៉ោងចេញវេន$session: $time';
+  }
 }

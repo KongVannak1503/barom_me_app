@@ -31,6 +31,11 @@ class AttendanceStatusState {
   /// [geofenceBlockedCode].
   final String? errorCode;
 
+  /// True once the server answered in this app run. Before that the state may
+  /// be the saved one, which from an earlier day holds no shift: reminders
+  /// are not re-planned from it.
+  final bool loadedFromServer;
+
   const AttendanceStatusState({
     this.isLoading = false,
     this.initialLoading = true,
@@ -41,6 +46,7 @@ class AttendanceStatusState {
     this.rosterShift,
     this.outsideWorkPermit,
     this.errorCode,
+    this.loadedFromServer = false,
   });
 
   static const geofenceBlockedCode = 'GEOFENCE_BLOCKED';
@@ -59,6 +65,7 @@ class AttendanceStatusState {
     Shift? rosterShift,
     OutsideWorkRequest? outsideWorkPermit,
     String? errorCode,
+    bool? loadedFromServer,
     bool clearError = false,
   }) {
     return AttendanceStatusState(
@@ -71,6 +78,7 @@ class AttendanceStatusState {
       rosterShift: rosterShift ?? this.rosterShift,
       outsideWorkPermit: outsideWorkPermit ?? this.outsideWorkPermit,
       errorCode: clearError ? null : errorCode ?? this.errorCode,
+      loadedFromServer: loadedFromServer ?? this.loadedFromServer,
     );
   }
 }
@@ -109,6 +117,7 @@ class AttendanceStatusNotifier extends StateNotifier<AttendanceStatusState> {
           outsideWorkPermit: result.outsideWorkPermit,
           error: state.error,
           errorCode: state.errorCode,
+          loadedFromServer: true,
         );
         return;
       } catch (e) {

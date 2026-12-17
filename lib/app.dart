@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/app_lock_provider.dart';
 import 'providers/locale_provider.dart';
+import 'providers/reminder_provider.dart';
 import 'providers/router_provider.dart';
 import 'providers/session_provider.dart';
 import 'providers/theme_provider.dart';
@@ -51,6 +52,8 @@ class _BaromMeAppState extends ConsumerState<BaromMeApp> {
     final themeMode = ref.watch(themeProvider);
     // Keep dynamic translations in sync with the active locale at app level.
     ref.watch(translationsProvider);
+    // Check-in / check-out reminders follow the shift, punches and settings.
+    ref.watch(reminderSchedulerProvider);
 
     return MaterialApp.router(
       title: 'BAROM.ME',

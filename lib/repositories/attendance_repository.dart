@@ -5,7 +5,9 @@ import '../models/outside_work_request.dart';
 import '../models/paginated_response.dart';
 import '../models/shift.dart';
 import '../services/barom_api.dart';
+import '../services/reminder_planner.dart';
 import '../services/response_cache.dart';
+import '../utils/session_helper.dart';
 
 class AttendanceStatusResult {
   final Employee employee;
@@ -36,6 +38,48 @@ class AttendanceRepository {
     final result = _parseStatus(data);
     ResponseCache.write(CacheKeys.attendanceStatus, data);
     return result;
+  }
+
+  /// The employee's schedule for the next [days] days (sessions and days off),
+  /// for check-in reminders. Saved for an offline start.
+  Future<List<ReminderDay>> getSchedule({int days = 7}) async {
+    final response = await _api.dio.get('/my-attendance/schedule', queryParameters: {'days': days});
+    final result = parseSchedule(response.data);
+    ResponseCache.write(CacheKeys.mySchedule, response.data);
+    return result;
+  }
+
+  /// The schedule saved from the last visit, from today on; null if none
+  /// (or nothing left of it).
+  List<ReminderDay>? peekSchedule({DateTime? now}) {
+    final today = now ?? DateTime.now();
+    final start = DateTime(today.year, today.month, today.day);
+    try {
+      final days = parseSchedule(ResponseCache.read(CacheKeys.mySchedule))
+          .where((d) => !d.date.isBefore(start))
+          .toList();
+      return days.isEmpty ? null : days;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// `{"days": [{"date", "working", "sessions": [{"session", "in", "out"}]}]}`.
+  /// Throws on another shape. Unknown session names are skipped.
+  static List<ReminderDay> parseSchedule(dynamic data) {
+    final days = (data as Map<String, dynamic>)['days'] as List<dynamic>;
+    return [
+      for (final raw in days.cast<Map<String, dynamic>>())
+        ReminderDay(
+          date: DateTime.parse(raw['date'] as String),
+          sessions: {
+            if (raw['working'] == true)
+              for (final s in (raw['sessions'] as List<dynamic>).cast<Map<String, dynamic>>())
+                if (AttendanceSession.values.any((v) => v.name == s['session']))
+                  AttendanceSession.values.byName(s['session'] as String): (s['in'] as String?, s['out'] as String?),
+          },
+        ),
+    ];
   }
 
   /// The status saved from the last visit, for an instant first screen; null if none.

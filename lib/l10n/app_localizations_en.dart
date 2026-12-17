@@ -603,4 +603,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPreferences => 'Preferences';
+
+  @override
+  String get evening => 'Evening';
+
+  @override
+  String get night => 'Night';
+
+  @override
+  String get reminders => 'Reminders';
+
+  @override
+  String get remindersFooter =>
+      'Uses your shift times. A reminder is skipped once you have punched.';
+
+  @override
+  String get reminderBeforeCheckIn => 'Before check-in';
+
+  @override
+  String get reminderBeforeCheckOut => 'Before check-out';
+
+  @override
+  String get reminderHowEarly => 'How early';
+
+  @override
+  String reminderMinutesBefore(int minutes) {
+    return '$minutes min before';
+  }
+
+  @override
+  String get reminderAtTime => 'At the time';
+
+  @override
+  String get reminderSound => 'Sound';
+
+  @override
+  String get reminderSoundAndVibrate => 'Sound and vibrate';
+
+  @override
+  String get reminderVibrateOnly => 'Vibrate only';
+
+  @override
+  String get reminderSilent => 'Silent';
+
+  @override
+  String get reminderOnTime => 'On-time reminders';
+
+  @override
+  String get reminderOnTimeSubtitle =>
+      'Allow \"Alarms & reminders\" so reminders are not late';
+
+  @override
+  String get reminderBlocked =>
+      'Notifications are turned off for BAROM.ME. Allow them in the phone\'s settings.';
+
+  @override
+  String get reminderChannelName => 'Check-in reminders';
+
+  @override
+  String get reminderCheckInTitle => 'Time to check in soon';
+
+  @override
+  String reminderCheckInBody(String session, String time, int minutes) {
+    return '$session check-in at $time — in $minutes min';
+  }
+
+  @override
+  String get reminderCheckOutTitle => 'Time to check out';
+
+  @override
+  String reminderCheckOutBody(String session, String time, int minutes) {
+    return '$session check-out at $time — in $minutes min';
+  }
+
+  @override
+  String reminderCheckOutNowBody(String session, String time) {
+    return '$session check-out time: $time';
+  }
 }

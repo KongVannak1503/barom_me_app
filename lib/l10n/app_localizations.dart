@@ -1231,6 +1231,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preferences'**
   String get settingsPreferences;
+
+  /// No description provided for @evening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get evening;
+
+  /// No description provided for @night.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get night;
+
+  /// No description provided for @reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get reminders;
+
+  /// No description provided for @remindersFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses your shift times. A reminder is skipped once you have punched.'**
+  String get remindersFooter;
+
+  /// No description provided for @reminderBeforeCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Before check-in'**
+  String get reminderBeforeCheckIn;
+
+  /// No description provided for @reminderBeforeCheckOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Before check-out'**
+  String get reminderBeforeCheckOut;
+
+  /// No description provided for @reminderHowEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'How early'**
+  String get reminderHowEarly;
+
+  /// No description provided for @reminderMinutesBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min before'**
+  String reminderMinutesBefore(int minutes);
+
+  /// No description provided for @reminderAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'At the time'**
+  String get reminderAtTime;
+
+  /// No description provided for @reminderSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound'**
+  String get reminderSound;
+
+  /// No description provided for @reminderSoundAndVibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound and vibrate'**
+  String get reminderSoundAndVibrate;
+
+  /// No description provided for @reminderVibrateOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibrate only'**
+  String get reminderVibrateOnly;
+
+  /// No description provided for @reminderSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent'**
+  String get reminderSilent;
+
+  /// No description provided for @reminderOnTime.
+  ///
+  /// In en, this message translates to:
+  /// **'On-time reminders'**
+  String get reminderOnTime;
+
+  /// No description provided for @reminderOnTimeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow \"Alarms & reminders\" so reminders are not late'**
+  String get reminderOnTimeSubtitle;
+
+  /// No description provided for @reminderBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are turned off for BAROM.ME. Allow them in the phone\'s settings.'**
+  String get reminderBlocked;
+
+  /// No description provided for @reminderChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in reminders'**
+  String get reminderChannelName;
+
+  /// No description provided for @reminderCheckInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to check in soon'**
+  String get reminderCheckInTitle;
+
+  /// No description provided for @reminderCheckInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{session} check-in at {time} — in {minutes} min'**
+  String reminderCheckInBody(String session, String time, int minutes);
+
+  /// No description provided for @reminderCheckOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to check out'**
+  String get reminderCheckOutTitle;
+
+  /// No description provided for @reminderCheckOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{session} check-out at {time} — in {minutes} min'**
+  String reminderCheckOutBody(String session, String time, int minutes);
+
+  /// No description provided for @reminderCheckOutNowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{session} check-out time: {time}'**
+  String reminderCheckOutNowBody(String session, String time);
 }
 
 class _AppLocalizationsDelegate

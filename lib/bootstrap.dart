@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'providers/reminder_provider.dart';
 import 'providers/show_today_location_provider.dart';
 import 'services/api_constants.dart';
 import 'services/app_update_service.dart';
@@ -19,6 +20,7 @@ Future<void> bootstrap(ApiFlavor flavor) async {
     AppUpdateService.init(),
     ResponseCache.init(),
     ShowTodayLocationNotifier.init(),
+    ReminderSettingsNotifier.init(),
   ]);
   runApp(const ProviderScope(child: BaromMeApp()));
 }
