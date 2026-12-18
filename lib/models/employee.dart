@@ -1,3 +1,5 @@
+import '../services/api_constants.dart';
+
 class Employee {
   final int id;
   final int? companyId;
@@ -12,6 +14,9 @@ class Employee {
   final String? positionName;
   final int? branchId;
   final String? profileImage;
+
+  /// Full photo URL from the API (newer servers); see [photoUrl].
+  final String? profileImageUrl;
   final Branch? branch;
 
   const Employee({
@@ -28,11 +33,24 @@ class Employee {
     this.positionName,
     this.branchId,
     this.profileImage,
+    this.profileImageUrl,
     this.branch,
   });
 
   String get displayName => nameEn ?? '${firstNameEn ?? ''} ${lastNameEn ?? ''}'.trim();
   String? get resolvedPosition => positionName ?? position;
+
+  /// The photo to show, or null: the server's full URL when it sends one,
+  /// otherwise the stored path joined to the storage base (older servers).
+  String? get photoUrl {
+    final full = profileImageUrl?.trim();
+    if (full != null && full.isNotEmpty) return full;
+    final path = profileImage?.trim();
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http')) return path;
+    final base = ApiConstants.storageBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    return '$base/${path.replaceFirst(RegExp(r'^/+'), '')}';
+  }
 
   factory Employee.fromJson(Map<String, dynamic> json) {
     return Employee(
@@ -49,6 +67,7 @@ class Employee {
       positionName: json['position_name'] as String?,
       branchId: json['branch_id'] as int?,
       profileImage: json['profile_image'] as String?,
+      profileImageUrl: json['profile_image_url'] as String?,
       branch: json['branch'] != null
           ? Branch.fromJson(json['branch'] as Map<String, dynamic>)
           : null,

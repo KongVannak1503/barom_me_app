@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../models/employee.dart';
-import '../../services/api_constants.dart';
 import '../../themes/app_colors.dart';
 class ProfileHeaderCard extends StatelessWidget {
   final Employee? employee;
@@ -108,12 +107,8 @@ class ProfileHeaderCard extends StatelessWidget {
   }
 
   Widget _avatar(Employee employee, String name) {
-    final profileImage = employee.profileImage?.trim();
-    ImageProvider? provider;
-    if (profileImage != null && profileImage.isNotEmpty) {
-      final url = profileImage.startsWith('http') ? profileImage : '${ApiConstants.storageBaseUrl}$profileImage';
-      provider = NetworkImage(url);
-    }
+    final url = employee.photoUrl;
+    final ImageProvider? provider = url == null ? null : NetworkImage(url);
     if (provider == null) {
       return CircleAvatar(
         radius: 28,
