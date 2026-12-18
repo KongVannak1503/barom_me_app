@@ -57,6 +57,12 @@ android {
         release {
             // Never fall back to the debug key: such an APK can't update the real app.
             signingConfig = signingConfigs.findByName("release")
+            // Keep what the reminder notifications need when R8 shrinks the app
+            // (see proguard-rules.pro).
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 
