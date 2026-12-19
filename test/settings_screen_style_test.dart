@@ -89,13 +89,13 @@ void main() {
 
   testWidgets('reminders off: only the two switches, no extra rows', (tester) async {
     await pump(tester, TargetPlatform.android);
-    expect(find.text('Before check-in'), findsOneWidget);
-    expect(find.text('Before check-out'), findsOneWidget);
-    expect(find.text('How early'), findsNothing);
+    expect(find.text('Check-in reminder'), findsOneWidget);
+    expect(find.text('Check-out reminder'), findsOneWidget);
+    expect(find.text('When'), findsNothing);
     expect(find.text('Sound'), findsNothing);
   });
 
-  testWidgets('reminders on: how early and sound show the saved choices', (tester) async {
+  testWidgets('reminders on: when and sound show the saved choices', (tester) async {
     const saved = ReminderSettings(
       checkIn: true,
       checkInMinutes: 15,
@@ -106,23 +106,38 @@ void main() {
     await pump(tester, TargetPlatform.android, prefs: {
       ReminderSettingsNotifier.prefsKey: jsonEncode(saved.toJson()),
     });
-    expect(find.text('How early'), findsNWidgets(2));
+    expect(find.text('When'), findsNWidgets(2));
     expect(find.textContaining('15 min before'), findsOneWidget);
     expect(find.textContaining('At the time'), findsOneWidget);
     expect(find.textContaining('Vibrate only'), findsOneWidget);
   });
 
-  testWidgets('choosing how early saves it', (tester) async {
+  testWidgets('choosing when saves it', (tester) async {
     await pump(tester, TargetPlatform.android, prefs: {
       ReminderSettingsNotifier.prefsKey: jsonEncode(const ReminderSettings(checkIn: true).toJson()),
     });
-    await tester.tap(find.text('How early'));
+    await tester.tap(find.text('When'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('30 min before').last);
     await tester.pumpAndSettle();
     expect(find.textContaining('30 min before'), findsOneWidget);
     final stored = (await SharedPreferences.getInstance()).getString(ReminderSettingsNotifier.prefsKey)!;
     expect(ReminderSettings.fromJson(jsonDecode(stored) as Map<String, dynamic>).checkInMinutes, 30);
+  });
+
+  testWidgets('an "after" choice shows and saves as minutes after', (tester) async {
+    await pump(tester, TargetPlatform.android, prefs: {
+      ReminderSettingsNotifier.prefsKey: jsonEncode(const ReminderSettings(checkOut: true).toJson()),
+    });
+    await tester.tap(find.text('When'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 min before'), findsWidgets);
+    expect(find.text('At the time'), findsWidgets);
+    await tester.tap(find.text('15 min after').last);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('15 min after'), findsOneWidget);
+    final stored = (await SharedPreferences.getInstance()).getString(ReminderSettingsNotifier.prefsKey)!;
+    expect(ReminderSettings.fromJson(jsonDecode(stored) as Map<String, dynamic>).checkOutMinutes, -15);
   });
 
   testWidgets('iOS language picker is an action sheet with the current one checked', (tester) async {

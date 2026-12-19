@@ -14,10 +14,10 @@ class ReminderSettings {
   final int checkOutMinutes;
   final ReminderSound sound;
 
-  static const checkInChoices = [5, 10, 15, 30];
-
-  /// 0 = at check-out time.
-  static const checkOutChoices = [0, 5, 10];
+  /// Minutes relative to the shift time: positive = before, 0 = at the time,
+  /// negative = after (a "did you forget?" reminder). Listed earliest first.
+  static const checkInChoices = [30, 15, 10, 5, 0, -5, -10, -15, -30];
+  static const checkOutChoices = [10, 5, 0, -5, -10, -15, -30];
 
   const ReminderSettings({
     this.checkIn = false,

@@ -42,7 +42,8 @@ class PlannedReminder {
   final AttendanceSession session;
   final bool isOut;
 
-  /// Minutes between [at] and [punchAt].
+  /// Minutes from [at] to [punchAt]: positive = before the shift time,
+  /// 0 = at it, negative = after it ("did you forget?").
   final int minutesBefore;
 
   const PlannedReminder({

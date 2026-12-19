@@ -116,7 +116,7 @@ class ReminderService {
       for (final r in reminders) {
         await _plugin.zonedSchedule(
           r.id,
-          r.isOut ? l10n.reminderCheckOutTitle : l10n.reminderCheckInTitle,
+          _title(r, l10n),
           _body(r, l10n),
           tz.TZDateTime.from(r.at, tz.UTC),
           details,
@@ -142,12 +142,32 @@ class ReminderService {
         }
       });
 
+  /// Before, at, or after (a "did you forget?") the shift time.
+  @visibleForTesting
+  static String title(PlannedReminder r, AppLocalizations l10n) => _title(r, l10n);
+
+  @visibleForTesting
+  static String body(PlannedReminder r, AppLocalizations l10n) => _body(r, l10n);
+
+  static String _title(PlannedReminder r, AppLocalizations l10n) {
+    final m = r.minutesBefore;
+    if (r.isOut) return m < 0 ? l10n.reminderMissedCheckOutTitle : l10n.reminderCheckOutTitle;
+    if (m < 0) return l10n.reminderMissedCheckInTitle;
+    return m == 0 ? l10n.reminderCheckInNowTitle : l10n.reminderCheckInTitle;
+  }
+
   static String _body(PlannedReminder r, AppLocalizations l10n) {
     final session = sessionName(r.session, l10n);
     final time = '${_two(r.punchAt.hour)}:${_two(r.punchAt.minute)}';
-    if (!r.isOut) return l10n.reminderCheckInBody(session, time, r.minutesBefore);
-    if (r.minutesBefore == 0) return l10n.reminderCheckOutNowBody(session, time);
-    return l10n.reminderCheckOutBody(session, time, r.minutesBefore);
+    final m = r.minutesBefore;
+    if (r.isOut) {
+      if (m < 0) return l10n.reminderMissedCheckOutBody(session, time, -m);
+      if (m == 0) return l10n.reminderCheckOutNowBody(session, time);
+      return l10n.reminderCheckOutBody(session, time, m);
+    }
+    if (m < 0) return l10n.reminderMissedCheckInBody(session, time, -m);
+    if (m == 0) return l10n.reminderCheckInNowBody(session, time);
+    return l10n.reminderCheckInBody(session, time, m);
   }
 
   static String _two(int n) => n.toString().padLeft(2, '0');
@@ -165,6 +185,16 @@ class ReminderService {
     }
   }
 
+  /// A shown reminder removes itself after this long. Android groups a
+  /// second notification from the same app with one still showing and posts
+  /// it silently, so an old reminder left in the shade would mute the next
+  /// one (seen: the check-out reminder made no sound while the check-in one
+  /// was still there). By then its moment has passed anyway.
+  static const shownFor = Duration(minutes: 15);
+
+  @visibleForTesting
+  static NotificationDetails details(ReminderSound sound, AppLocalizations l10n) => _details(sound, l10n);
+
   static NotificationDetails _details(ReminderSound sound, AppLocalizations l10n) {
     final (channelId, playSound, vibrate) = switch (sound) {
       ReminderSound.soundAndVibrate => ('reminders_sound', true, true),
@@ -181,6 +211,7 @@ class ReminderService {
         playSound: playSound,
         enableVibration: vibrate,
         category: AndroidNotificationCategory.reminder,
+        timeoutAfter: shownFor.inMilliseconds,
       ),
       iOS: DarwinNotificationDetails(presentSound: playSound),
     );

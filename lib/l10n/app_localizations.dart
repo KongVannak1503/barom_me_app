@@ -1256,29 +1256,71 @@ abstract class AppLocalizations {
   /// **'Uses your shift times. A reminder is skipped once you have punched.'**
   String get remindersFooter;
 
-  /// No description provided for @reminderBeforeCheckIn.
+  /// No description provided for @reminderCheckInLabel.
   ///
   /// In en, this message translates to:
-  /// **'Before check-in'**
-  String get reminderBeforeCheckIn;
+  /// **'Check-in reminder'**
+  String get reminderCheckInLabel;
 
-  /// No description provided for @reminderBeforeCheckOut.
+  /// No description provided for @reminderCheckOutLabel.
   ///
   /// In en, this message translates to:
-  /// **'Before check-out'**
-  String get reminderBeforeCheckOut;
+  /// **'Check-out reminder'**
+  String get reminderCheckOutLabel;
 
-  /// No description provided for @reminderHowEarly.
+  /// No description provided for @reminderWhen.
   ///
   /// In en, this message translates to:
-  /// **'How early'**
-  String get reminderHowEarly;
+  /// **'When'**
+  String get reminderWhen;
 
   /// No description provided for @reminderMinutesBefore.
   ///
   /// In en, this message translates to:
   /// **'{minutes} min before'**
   String reminderMinutesBefore(int minutes);
+
+  /// No description provided for @reminderMinutesAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min after'**
+  String reminderMinutesAfter(int minutes);
+
+  /// No description provided for @reminderCheckInNowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to check in'**
+  String get reminderCheckInNowTitle;
+
+  /// No description provided for @reminderCheckInNowBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{session} check-in time: {time}'**
+  String reminderCheckInNowBody(String session, String time);
+
+  /// No description provided for @reminderMissedCheckInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you forget to check in?'**
+  String get reminderMissedCheckInTitle;
+
+  /// No description provided for @reminderMissedCheckInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{session} check-in was at {time} — {minutes} min ago'**
+  String reminderMissedCheckInBody(String session, String time, int minutes);
+
+  /// No description provided for @reminderMissedCheckOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you forget to check out?'**
+  String get reminderMissedCheckOutTitle;
+
+  /// No description provided for @reminderMissedCheckOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{session} check-out was at {time} — {minutes} min ago'**
+  String reminderMissedCheckOutBody(String session, String time, int minutes);
 
   /// No description provided for @reminderAtTime.
   ///

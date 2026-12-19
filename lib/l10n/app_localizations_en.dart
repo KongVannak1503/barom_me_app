@@ -618,17 +618,46 @@ class AppLocalizationsEn extends AppLocalizations {
       'Uses your shift times. A reminder is skipped once you have punched.';
 
   @override
-  String get reminderBeforeCheckIn => 'Before check-in';
+  String get reminderCheckInLabel => 'Check-in reminder';
 
   @override
-  String get reminderBeforeCheckOut => 'Before check-out';
+  String get reminderCheckOutLabel => 'Check-out reminder';
 
   @override
-  String get reminderHowEarly => 'How early';
+  String get reminderWhen => 'When';
 
   @override
   String reminderMinutesBefore(int minutes) {
     return '$minutes min before';
+  }
+
+  @override
+  String reminderMinutesAfter(int minutes) {
+    return '$minutes min after';
+  }
+
+  @override
+  String get reminderCheckInNowTitle => 'Time to check in';
+
+  @override
+  String reminderCheckInNowBody(String session, String time) {
+    return '$session check-in time: $time';
+  }
+
+  @override
+  String get reminderMissedCheckInTitle => 'Did you forget to check in?';
+
+  @override
+  String reminderMissedCheckInBody(String session, String time, int minutes) {
+    return '$session check-in was at $time — $minutes min ago';
+  }
+
+  @override
+  String get reminderMissedCheckOutTitle => 'Did you forget to check out?';
+
+  @override
+  String reminderMissedCheckOutBody(String session, String time, int minutes) {
+    return '$session check-out was at $time — $minutes min ago';
   }
 
   @override

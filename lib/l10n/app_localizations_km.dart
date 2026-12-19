@@ -624,17 +624,46 @@ class AppLocalizationsKm extends AppLocalizations {
       'ប្រើម៉ោងវេនការងាររបស់អ្នក។ ការរំលឹកត្រូវបានរំលង នៅពេលអ្នកបានចុះវត្តមានរួច។';
 
   @override
-  String get reminderBeforeCheckIn => 'មុនម៉ោងចូលធ្វើការ';
+  String get reminderCheckInLabel => 'រំលឹកម៉ោងចូលធ្វើការ';
 
   @override
-  String get reminderBeforeCheckOut => 'មុនម៉ោងចេញពីការងារ';
+  String get reminderCheckOutLabel => 'រំលឹកម៉ោងចេញពីការងារ';
 
   @override
-  String get reminderHowEarly => 'មុនប៉ុន្មាននាទី';
+  String get reminderWhen => 'ពេលណា';
 
   @override
   String reminderMinutesBefore(int minutes) {
     return 'មុន $minutes នាទី';
+  }
+
+  @override
+  String reminderMinutesAfter(int minutes) {
+    return 'ក្រោយ $minutes នាទី';
+  }
+
+  @override
+  String get reminderCheckInNowTitle => 'ដល់ម៉ោងចូលធ្វើការ';
+
+  @override
+  String reminderCheckInNowBody(String session, String time) {
+    return 'ដល់ម៉ោងចូលវេន$session: $time';
+  }
+
+  @override
+  String get reminderMissedCheckInTitle => 'ភ្លេចចុះវត្តមានចូលមែនទេ?';
+
+  @override
+  String reminderMissedCheckInBody(String session, String time, int minutes) {
+    return 'ចូលវេន$session ម៉ោង $time — កន្លងផុត $minutes នាទីហើយ';
+  }
+
+  @override
+  String get reminderMissedCheckOutTitle => 'ភ្លេចចុះវត្តមានចេញមែនទេ?';
+
+  @override
+  String reminderMissedCheckOutBody(String session, String time, int minutes) {
+    return 'ចេញវេន$session ម៉ោង $time — កន្លងផុត $minutes នាទីហើយ';
   }
 
   @override

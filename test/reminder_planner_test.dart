@@ -80,6 +80,33 @@ void main() {
     expect(r.first.minutesBefore, 0);
   });
 
+  group('after the shift time ("did you forget?")', () {
+    const after = ReminderSettings(checkIn: true, checkInMinutes: -10, checkOut: true, checkOutMinutes: -15);
+
+    test('set minutes after each check-in and check-out', () {
+      final r = plan(now: DateTime(2026, 12, 17, 6), settings: after);
+      expect(r.map((e) => hm(e.at)), ['08:10', '12:15', '13:10', '17:15']);
+      expect(r.first.punchAt, DateTime(2026, 12, 17, 8));
+      expect(r.first.minutesBefore, -10);
+    });
+
+    test('still set when the shift time has passed but the reminder has not', () {
+      final r = plan(now: DateTime(2026, 12, 17, 8, 5), settings: after);
+      expect(r.map((e) => hm(e.at)), ['08:10', '12:15', '13:10', '17:15']);
+    });
+
+    test('a punch already made cancels its "forgot" reminder', () {
+      final today = record({'check_in_time': '08:03:00'});
+      final r = plan(now: DateTime(2026, 12, 17, 8, 4), today: today, settings: after);
+      expect(r.map((e) => '${e.session.name}-${e.isOut ? 'out' : 'in'}'), ['morning-out', 'afternoon-in', 'afternoon-out']);
+    });
+
+    test('a night shift: "forgot to check out" lands the next morning', () {
+      final r = plan(now: DateTime(2026, 12, 17, 20), shift: nightShift, settings: after);
+      expect(r.map((e) => e.at), [DateTime(2026, 12, 17, 22, 10), DateTime(2026, 12, 18, 6, 15)]);
+    });
+  });
+
   test('a night shift ends the next morning', () {
     final r = plan(now: DateTime(2026, 12, 17, 20), shift: nightShift);
     expect(r.map((e) => e.at), [DateTime(2026, 12, 17, 21, 50), DateTime(2026, 12, 18, 5, 55)]);
@@ -126,6 +153,19 @@ void main() {
         sound: ReminderSound.vibrateOnly,
       );
       expect(ReminderSettings.fromJson(s.toJson()), s);
+    });
+
+    test('"after" choices are saved and read back', () {
+      const s = ReminderSettings(checkIn: true, checkInMinutes: -30, checkOut: true, checkOutMinutes: -5);
+      expect(ReminderSettings.fromJson(s.toJson()), s);
+      final zero = ReminderSettings.fromJson(const {'check_in': true, 'check_in_minutes': 0});
+      expect(zero.checkInMinutes, 0);
+    });
+
+    test('a value that is not a choice falls back (e.g. -7)', () {
+      final s = ReminderSettings.fromJson(const {'check_in_minutes': -7, 'check_out_minutes': 30});
+      expect(s.checkInMinutes, const ReminderSettings().checkInMinutes);
+      expect(s.checkOutMinutes, const ReminderSettings().checkOutMinutes);
     });
 
     test('unknown or broken values fall back to safe defaults', () {

@@ -189,7 +189,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
                 key: const Key('settings-reminder-check-in'),
                 icon: Icons.alarm,
                 iconColor: const Color(0xFFFF9500),
-                title: l10n.reminderBeforeCheckIn,
+                title: l10n.reminderCheckInLabel,
                 switchValue: reminders.checkIn,
                 onSwitchChanged: (on) => _setReminders(reminders.copyWith(checkIn: on), turningOn: on),
               ),
@@ -197,7 +197,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
                 SettingsTile(
                   icon: Icons.timer_outlined,
                   iconColor: const Color(0xFF8E8E93),
-                  title: l10n.reminderHowEarly,
+                  title: l10n.reminderWhen,
                   value: _minutesLabel(reminders.checkInMinutes, l10n),
                   onTap: () => _pickMinutes(checkIn: true),
                 ),
@@ -205,7 +205,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
                 key: const Key('settings-reminder-check-out'),
                 icon: Icons.alarm_on,
                 iconColor: const Color(0xFF5856D6),
-                title: l10n.reminderBeforeCheckOut,
+                title: l10n.reminderCheckOutLabel,
                 switchValue: reminders.checkOut,
                 onSwitchChanged: (on) => _setReminders(reminders.copyWith(checkOut: on), turningOn: on),
               ),
@@ -213,7 +213,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
                 SettingsTile(
                   icon: Icons.timer_outlined,
                   iconColor: const Color(0xFF8E8E93),
-                  title: l10n.reminderHowEarly,
+                  title: l10n.reminderWhen,
                   value: _minutesLabel(reminders.checkOutMinutes, l10n),
                   onTap: () => _pickMinutes(checkIn: false),
                 ),
@@ -285,15 +285,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> with WidgetsBin
     }
   }
 
-  String _minutesLabel(int minutes, AppLocalizations l10n) =>
-      minutes == 0 ? l10n.reminderAtTime : l10n.reminderMinutesBefore(minutes);
+  /// Positive = before the shift time, 0 = at it, negative = after it.
+  String _minutesLabel(int minutes, AppLocalizations l10n) {
+    if (minutes == 0) return l10n.reminderAtTime;
+    return minutes > 0 ? l10n.reminderMinutesBefore(minutes) : l10n.reminderMinutesAfter(-minutes);
+  }
 
   Future<void> _pickMinutes({required bool checkIn}) async {
     final l10n = AppLocalizations.of(context)!;
     final current = ref.read(reminderSettingsProvider);
     final selected = await showSettingsPicker<int>(
       context: context,
-      title: checkIn ? l10n.reminderBeforeCheckIn : l10n.reminderBeforeCheckOut,
+      title: checkIn ? l10n.reminderCheckInLabel : l10n.reminderCheckOutLabel,
       current: checkIn ? current.checkInMinutes : current.checkOutMinutes,
       cancelLabel: l10n.cancel,
       options: [
